@@ -1,0 +1,29 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="All Rights Reserved"
+[[mods]]
+modId="thexerex"
+version="1.0.0"
+displayName="The Xerex"
+authors="Jhontropinha"
+logoFile="icon.png"
+displayURL="https://github.com/Jhontropinha/TheXerex"
+description='''A five-day psychological haunting inspired by a Brazilian meme. Unofficial fan project.'''
+[[dependencies.thexerex]]
+modId="forge"
+mandatory=true
+versionRange="[47.3.0,48)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.thexerex]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"
+[[dependencies.thexerex]]
+modId="geckolib"
+mandatory=true
+versionRange="[4.8.6,5)"
+ordering="AFTER"
+side="BOTH"
