@@ -52,5 +52,35 @@
     "sounds": [
       "thexerex:scare"
     ]
+  },
+  "el_gato": {
+    "subtitle": "subtitles.thexerex.recording",
+    "sounds": [
+      {
+        "name": "thexerex:el_gato",
+        "attenuation_distance": 48,
+        "preload": false
+      }
+    ]
+  },
+  "el_gato_3d": {
+    "subtitle": "subtitles.thexerex.recording",
+    "sounds": [
+      {
+        "name": "thexerex:el_gato_3d",
+        "attenuation_distance": 48,
+        "preload": true
+      }
+    ]
+  },
+  "el_gato_cave": {
+    "subtitle": "subtitles.thexerex.recording",
+    "sounds": [
+      {
+        "name": "thexerex:el_gato_cave",
+        "attenuation_distance": 48,
+        "preload": false
+      }
+    ]
   }
 }
