@@ -40,6 +40,9 @@ final class HorrorScreen extends Screen {
     private static Component label(String key) { return Component.translatable("thexerex.menu." + key); }
 
     @Override protected void init() {
+        // Opening directly with X bypasses Minecraft.pauseGame. setScreen(null) resumes the mixer.
+        var server = minecraft.getSingleplayerServer();
+        if (parent == null && server != null && !server.isPublished()) minecraft.getSoundManager().pause();
         int left = width/2 - 151;
         int top = height/2 - 55;
         var options = pages.get(page).options();
