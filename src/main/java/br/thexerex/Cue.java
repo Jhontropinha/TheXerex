@@ -17,6 +17,13 @@ enum Cue {
     Cue(int day, boolean audio) { this.day = day; this.audio = audio; }
     String key() { return name().toLowerCase(Locale.ROOT); }
 
+    boolean appearance() {
+        return switch (this) {
+            case CAT, QUESTION, MINE, WATCHER, SILHOUETTE, WINDOW, HUNT -> true;
+            default -> false;
+        };
+    }
+
     record Signal(Cue cue, BlockPos at, int phase) {}
 
     void send(ServerPlayer p, BlockPos at, int phase) {

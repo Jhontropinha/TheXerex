@@ -1,6 +1,7 @@
 package br.thexerex;
 
 import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,7 +15,7 @@ import net.minecraftforge.eventbus.api.*;
 import net.minecraftforge.common.util.FakePlayer;
 import static br.thexerex.Cue.*;
 
-final class Haunting {
+public final class Haunting {
     @SubscribeEvent
     public void login(PlayerEvent.PlayerLoggedInEvent event) {
         Progress.data(event.getEntity()).remove("clock");
@@ -57,8 +58,10 @@ final class Haunting {
         int visits = Math.max(0, tag.getInt("visits") + (appeared ? 1 : -1));
         tag.putInt("visits", Math.min(6, visits));
         tag.putInt("chapter", day);
-        tag.putInt("wait", Progress.cooldown(day, tag.getInt("dark"), visits, Settings.INTENSITY.get(),
-                p.getRandom().nextDouble()));
+        int cooldown = Progress.cooldown(day, tag.getInt("dark"), visits, Settings.INTENSITY.get(),
+                p.getRandom().nextDouble());
+        if (day == 1 && Settings.FREQUENCY.get() > 1) cooldown /= Settings.FREQUENCY.get();
+        tag.putInt("wait", cooldown);
     }
 
     private Cue choose(ServerPlayer p, CompoundTag tag, int day, boolean dark, boolean alone, boolean mining) {
@@ -76,15 +79,25 @@ final class Haunting {
         var choices = new ArrayList<Cue>();
         choices.add(CAT);
         if (day == 2) choices.add(QUESTION);
-        if (night) choices.addAll(java.util.List.of(KNOCK, STEPS, DRONE, SILHOUETTE, SCREAM));
-        if (dark || alone) choices.addAll(java.util.List.of(BREATH, SILENCE, GLIMPSE, WATCHER));
-        if (!p.level().canSeeSky(p.blockPosition())) choices.addAll(java.util.List.of(WINDOW, CAT, FLICKER));
+        if (night) choices.addAll(List.of(STEPS, DRONE, SILHOUETTE, SCREAM));
+        long hour = p.level().getDayTime() % 24000;
+        if (hour >= 17500 && hour < 23000) choices.addAll(List.of(KNOCK, KNOCK));
+        if (dark || alone) choices.addAll(List.of(BREATH, SILENCE, GLIMPSE, WATCHER));
+        if (!p.level().canSeeSky(p.blockPosition())) choices.addAll(List.of(WINDOW, CAT, FLICKER));
         if (mining) for (int i = 0; i < 12; i++) choices.add(MINE);
-        if (day >= 3) choices.addAll(java.util.List.of(WATCHER, SIGN, CRAUDE, STORAGE, STEPS,
+        if (day >= 3) choices.addAll(List.of(WATCHER, SIGN, CRAUDE, STORAGE, STEPS,
                 DISTORT, DISCONNECT, FLICKER, DRONE, HUNT, HUNT));
-        if (tag.getInt("roam") > 25) choices.addAll(java.util.List.of(SILHOUETTE, WATCHER, HUNT));
-        if (tag.getInt("visits") >= 2) choices.addAll(java.util.List.of(BREATH, DRONE, CRAUDE));
-        choices.removeIf(c -> c.day > day || !Settings.enabled(c) ||
+        if (tag.getInt("roam") > 25) choices.addAll(List.of(SILHOUETTE, WATCHER, HUNT));
+        if (tag.getInt("visits") >= 2) choices.addAll(List.of(BREATH, DRONE, CRAUDE));
+        // Above 1x give encounters more weight without accelerating unrelated cues.
+        double frequency = Settings.FREQUENCY.get();
+        for (Cue c : List.copyOf(choices)) {
+            if (c.appearance()) {
+                for (double extra = frequency - 1; extra > 0; extra--)
+                    if (p.getRandom().nextDouble() < extra) choices.add(c);
+            }
+        }
+        choices.removeIf(c -> c.day > day || !Settings.enabled(c) || (frequency == 0 && c.appearance()) ||
                 (day > 1 && c.key().equals(tag.getString("previous"))));
         return choices.isEmpty() ? null : choices.get(p.getRandom().nextInt(choices.size()));
     }
@@ -114,7 +127,15 @@ final class Haunting {
                 if (Visitor.appear(p, day, cue, null)) return true;
                 if (day > 1) BREATH.send(p, behind, day);
             }
-            case SIGN -> cue.send(p, BlockPos.containing(p.position().add(look.scale(3))), day);
+            case SIGN -> {
+                for (int i = 3; i >= 1; i--) {
+                    BlockPos spot = BlockPos.containing(p.position().add(look.scale(i)));
+                    if (p.level().hasChunkAt(spot) && p.level().isEmptyBlock(spot.above())) {
+                        cue.send(p, spot, day);
+                        break;
+                    }
+                }
+            }
             case SCREAM -> cue.send(p, BlockPos.containing(p.position().subtract(look.scale(11))), day);
             case CRAUDE -> {
                 int line = tag.getInt("line");

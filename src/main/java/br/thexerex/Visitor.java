@@ -28,7 +28,7 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
     private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
     private UUID witness;
     private Cue encounter;
-    private int lifespan, gaze, pursueUntil, nextAttack, nextLine;
+    private int lifespan, gaze, pursueUntil, nextAttack, nextLine, hidingUntil;
     private boolean startled, triedScare;
 
     public Visitor(EntityType<? extends Visitor> type, Level level) {
@@ -37,6 +37,10 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
         setSilent(true);
     }
 
+    @Override public boolean isIgnoringBlockTriggers() { return true; }
+    @Override public boolean canTrample(net.minecraft.world.level.block.state.BlockState state, BlockPos pos, float distance) {
+        return false;
+    }
     @Override protected void registerGoals() { goalSelector.addGoal(0, new FloatGoal(this)); }
     @Override protected void defineSynchedData() {
         super.defineSynchedData();
@@ -97,6 +101,7 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
     }
 
     private void speak(ServerPlayer p) {
+        if (day() == 2 && !Settings.enabled(QUESTION)) return;
         int line = day() == 1 ? random.nextInt(3) : day() == 2 ? 3 : day() == 3 ? 4 + random.nextInt(2) : 6;
         p.sendSystemMessage(Component.translatable("thexerex.cat." + line));
         nextLine = tickCount + 80;
@@ -143,6 +148,7 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
         }
         if (tickCount % 10 != 0) return;
         double dist = distanceToSqr(p);
+        if (tickCount < hidingUntil && !startled) return;
         if (hostile && tickCount > 65 && pursueUntil <= tickCount && tickCount % 40 == 0) {
             int darkness = Progress.data(p).getInt("dark");
             double chance = .12 + Math.min(day()-4, 6)*.045 + darkness*.002
@@ -170,11 +176,27 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
             } else {
                 navigate(p, 1.02 + .21 * Settings.DIFFICULTY.get());
             }
-        } else if (day() <= 2 && dist > 12 || day() >= 3 && !watched && dist > 18) {
+        } else if (day() >= 3 && watched && dist < 144 && random.nextInt(7) == 0 && hideFrom(p)) {
+            hidingUntil = tickCount + 50;
+        } else if ((day() <= 2 && dist > 12) || (day() >= 3 && !watched && dist > 18)) {
             navigate(p, isSprinting() ? 1.2 : .63);
         } else {
             getNavigation().stop();
         }
+    }
+
+    private boolean hideFrom(ServerPlayer player) {
+        Vec3 eye = player.getEyePosition();
+        for (int i = 0; i < 6; i++) {
+            var target = net.minecraft.world.entity.ai.util.DefaultRandomPos.getPosAway(this, 7, 3, eye);
+            if (target == null) continue;
+            var ray = new net.minecraft.world.level.ClipContext(eye, target.add(0, getEyeHeight(), 0),
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, this);
+            if (level().clip(ray).getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                    && getNavigation().moveTo(target.x, target.y, target.z, 1.15)) return true;
+        }
+        return false;
     }
 
     private void navigate(ServerPlayer p, double speed) {

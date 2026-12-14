@@ -4,6 +4,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -124,11 +126,25 @@ public final class ClientEffects {
         stack.pushPose();
         stack.translate(pos.x,pos.y+.55,pos.z);
         stack.mulPose(e.getCamera().rotation());
-        stack.scale(-.015f,-.015f,.015f);
         var buffers = mc.renderBuffers().bufferSource();
+        stack.pushPose();
+        stack.translate(-.05,-1.05,-.04);
+        stack.scale(.1f,1.05f,.08f);
+        mc.getBlockRenderer().renderSingleBlock(Blocks.DARK_OAK_PLANKS.defaultBlockState(), stack, buffers,
+                0x00a000a0, OverlayTexture.NO_OVERLAY);
+        stack.popPose();
+        stack.pushPose();
+        stack.translate(-.85,-.27,-.06);
+        stack.scale(1.7f,.54f,.12f);
+        mc.getBlockRenderer().renderSingleBlock(Blocks.SPRUCE_PLANKS.defaultBlockState(), stack, buffers,
+                0x00a000a0, OverlayTexture.NO_OVERLAY);
+        stack.popPose();
+        buffers.endBatch();
+        stack.translate(0,.068,0);
+        stack.scale(-.014f,-.014f,.014f);
         var text = Component.translatable("thexerex.sign");
         mc.font.drawInBatch(text, -mc.font.width(text)*.5f, 0, 0xfffecfa9, false,
-                stack.last().pose(),buffers,Font.DisplayMode.NORMAL,0xff40251e,LightTexture.FULL_BRIGHT);
+                stack.last().pose(),buffers,Font.DisplayMode.SEE_THROUGH,0x660e0a0b,LightTexture.FULL_BRIGHT);
         buffers.endBatch();
         stack.popPose();
     }
