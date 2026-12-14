@@ -1,0 +1,26 @@
+name: Forge 1.20.1
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Run Minecraft GameTests
+        run: ./gradlew -PgameTests runGameTestServer -x downloadAssets
+      - name: Build without test fixtures
+        run: ./gradlew clean build
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: TheXerex
+          path: build/libs/TheXerex-*.jar
+          if-no-files-found: error
