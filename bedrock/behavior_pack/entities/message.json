@@ -1,0 +1,61 @@
+{
+  "format_version": "1.21.100",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "thexerex:message",
+      "is_spawnable": false,
+      "is_summonable": true,
+      "is_experimental": false
+    },
+    "component_groups": {
+      "thexerex:gone": {
+        "minecraft:instant_despawn": {}
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "thexerex",
+          "message"
+        ]
+      },
+      "minecraft:collision_box": {
+        "width": 0.01,
+        "height": 1.4
+      },
+      "minecraft:physics": {
+        "has_gravity": false,
+        "has_collision": false
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      },
+      "minecraft:health": {
+        "value": 24,
+        "max": 24
+      },
+      "minecraft:timer": {
+        "looping": false,
+        "time": 16,
+        "time_down_event": {
+          "event": "thexerex:vanish",
+          "target": "self"
+        }
+      },
+      "minecraft:nameable": {
+        "always_show": true,
+        "allow_name_tag_renaming": false
+      }
+    },
+    "events": {
+      "thexerex:vanish": {
+        "add": {
+          "component_groups": [
+            "thexerex:gone"
+          ]
+        }
+      }
+    }
+  }
+}

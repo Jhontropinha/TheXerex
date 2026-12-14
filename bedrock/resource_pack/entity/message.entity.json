@@ -1,0 +1,20 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "thexerex:message",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "message": "textures/blocks/planks_spruce"
+      },
+      "geometry": {
+        "message": "geometry.message"
+      },
+      "render_controllers": [
+        "controller.render.thexerex.message"
+      ]
+    }
+  }
+}

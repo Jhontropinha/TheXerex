@@ -1,0 +1,45 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "thexerex:el_gato",
+      "materials": {
+        "default": "entity_alphatest",
+        "glow": "entity_emissive_alpha"
+      },
+      "textures": {
+        "gato": "textures/thexerex/gato",
+        "cracked": "textures/thexerex/cracked",
+        "hollow": "textures/thexerex/hollow",
+        "gato_eyes": "textures/thexerex/gato_glowmask",
+        "cracked_eyes": "textures/thexerex/cracked_glowmask",
+        "hollow_eyes": "textures/thexerex/hollow_glowmask"
+      },
+      "geometry": {
+        "gato": "geometry.gato",
+        "cracked": "geometry.cracked",
+        "hollow": "geometry.hollow"
+      },
+      "render_controllers": [
+        "controller.render.thexerex.el_gato",
+        "controller.render.thexerex.el_gato_eyes"
+      ],
+      "animations": {
+        "watch": "animation.thexerex.el_gato.watch",
+        "walk": "animation.thexerex.el_gato.walk",
+        "run": "animation.thexerex.el_gato.run",
+        "chase": "animation.thexerex.el_gato.chase",
+        "motion": "controller.animation.thexerex.motion",
+        "face": "animation.thexerex.face",
+        "speech": "animation.thexerex.speech"
+      },
+      "scripts": {
+        "animate": [
+          "motion",
+          "face",
+          "speech"
+        ]
+      }
+    }
+  }
+}

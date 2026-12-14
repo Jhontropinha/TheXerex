@@ -1,0 +1,19 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.thexerex.face": {
+      "loop": true,
+      "bones": {"head": {"rotation": ["math.clamp(q.target_x_rotation, -30, 30) - 2.2*q.property('thexerex:accent')", "math.clamp(q.target_y_rotation, -45, 45)", "q.property('thexerex:accent') * 0.7"]}}
+    },
+    "animation.thexerex.speech": {
+      "loop": true,
+      "bones": {
+        "jaw": {
+          "rotation": ["q.property('thexerex:variant') == 2 ? 1.5*q.property('thexerex:mouth') : 0", 0, 0],
+          "position": [0, "q.property('thexerex:variant') == 2 ? -0.16*q.property('thexerex:mouth') : 0", 0],
+          "scale": ["q.property('thexerex:variant') == 2 ? 1 : 1+0.18*q.property('thexerex:mouth')", "q.property('thexerex:variant') == 2 ? 1 : 1+0.09*q.property('thexerex:mouth')", 1]
+        }
+      }
+    }
+  }
+}

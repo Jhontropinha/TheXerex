@@ -1,0 +1,59 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.thexerex.el_gato": {
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "geometry": "Array.shapes[q.property('thexerex:variant')]",
+      "textures": [
+        "Array.skins[q.property('thexerex:variant')]"
+      ],
+      "arrays": {
+        "geometries": {
+          "Array.shapes": [
+            "Geometry.gato",
+            "Geometry.cracked",
+            "Geometry.hollow"
+          ]
+        },
+        "textures": {
+          "Array.skins": [
+            "Texture.gato",
+            "Texture.cracked",
+            "Texture.hollow"
+          ]
+        }
+      }
+    },
+    "controller.render.thexerex.el_gato_eyes": {
+      "materials": [
+        {
+          "*": "Material.glow"
+        }
+      ],
+      "geometry": "Array.shapes[q.property('thexerex:variant')]",
+      "textures": [
+        "Array.skins[q.property('thexerex:variant')]"
+      ],
+      "arrays": {
+        "geometries": {
+          "Array.shapes": [
+            "Geometry.gato",
+            "Geometry.cracked",
+            "Geometry.hollow"
+          ]
+        },
+        "textures": {
+          "Array.skins": [
+            "Texture.gato_eyes",
+            "Texture.cracked_eyes",
+            "Texture.hollow_eyes"
+          ]
+        }
+      }
+    }
+  }
+}

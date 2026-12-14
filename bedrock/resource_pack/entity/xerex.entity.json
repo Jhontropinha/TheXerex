@@ -1,0 +1,41 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "thexerex:xerex",
+      "materials": {
+        "default": "entity_alphatest",
+        "glow": "entity_emissive_alpha"
+      },
+      "textures": {
+        "shadow": "textures/thexerex/shadow",
+        "xerex": "textures/thexerex/xerex",
+        "shadow_eyes": "textures/thexerex/shadow_glowmask",
+        "xerex_eyes": "textures/thexerex/xerex_glowmask"
+      },
+      "geometry": {
+        "shadow": "geometry.xerex",
+        "xerex": "geometry.xerex"
+      },
+      "render_controllers": [
+        "controller.render.thexerex.xerex",
+        "controller.render.thexerex.xerex_eyes"
+      ],
+      "animations": {
+        "watch": "animation.thexerex.xerex.watch",
+        "walk": "animation.thexerex.xerex.walk",
+        "run": "animation.thexerex.xerex.run",
+        "chase": "animation.thexerex.xerex.chase",
+        "motion": "controller.animation.thexerex.motion",
+        "face": "animation.thexerex.face",
+        "speech": "animation.thexerex.speech"
+      },
+      "scripts": {
+        "animate": [
+          "motion",
+          "face"
+        ]
+      }
+    }
+  }
+}

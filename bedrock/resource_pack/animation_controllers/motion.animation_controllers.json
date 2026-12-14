@@ -1,0 +1,78 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.thexerex.motion": {
+      "initial_state": "watch",
+      "states": {
+        "watch": {
+          "animations": [
+            "watch"
+          ],
+          "blend_transition": 0.16,
+          "transitions": [
+            {
+              "walk": "q.property('thexerex:motion') == 1"
+            },
+            {
+              "run": "q.property('thexerex:motion') == 2"
+            },
+            {
+              "chase": "q.property('thexerex:motion') == 3"
+            }
+          ]
+        },
+        "walk": {
+          "animations": [
+            "walk"
+          ],
+          "blend_transition": 0.16,
+          "transitions": [
+            {
+              "watch": "q.property('thexerex:motion') == 0"
+            },
+            {
+              "run": "q.property('thexerex:motion') == 2"
+            },
+            {
+              "chase": "q.property('thexerex:motion') == 3"
+            }
+          ]
+        },
+        "run": {
+          "animations": [
+            "run"
+          ],
+          "blend_transition": 0.16,
+          "transitions": [
+            {
+              "watch": "q.property('thexerex:motion') == 0"
+            },
+            {
+              "walk": "q.property('thexerex:motion') == 1"
+            },
+            {
+              "chase": "q.property('thexerex:motion') == 3"
+            }
+          ]
+        },
+        "chase": {
+          "animations": [
+            "chase"
+          ],
+          "blend_transition": 0.16,
+          "transitions": [
+            {
+              "watch": "q.property('thexerex:motion') == 0"
+            },
+            {
+              "walk": "q.property('thexerex:motion') == 1"
+            },
+            {
+              "run": "q.property('thexerex:motion') == 2"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

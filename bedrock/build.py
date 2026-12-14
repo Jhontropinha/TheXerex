@@ -1,0 +1,135 @@
+"""Stage the two packs from native definitions and the shared Forge art and recording."""
+from pathlib import Path
+from uuid import UUID
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+import json
+import re
+import shutil
+import struct
+
+src = Path('../java/src/main')
+assets = src / 'resources/assets/thexerex'
+out = Path('build')
+bp, rp = out / 'behavior_pack', out / 'resource_pack'
+version = [1, 1, 0]
+
+
+def load(path):
+    return json.loads(path.read_text(encoding='utf8'))
+
+
+def write(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf8')
+
+
+def archive(path, entries):
+    with ZipFile(path, 'w') as z:
+        for name, file in sorted(entries):
+            z.writestr(ZipInfo(name), file.read_bytes(), compress_type=ZIP_DEFLATED)
+    with ZipFile(path) as z:
+        assert z.testzip() is None
+        assert len(set(z.namelist())) == len(entries)
+
+
+ids = set()
+for pack in (bp, rp):
+    if pack.exists():
+        shutil.rmtree(pack)
+    shutil.copytree(pack.name, pack)
+    shutil.copyfile(src / 'resources/icon.png', pack / 'pack_icon.png')
+    manifest = load(pack / 'manifest.json')
+    assert manifest['format_version'] == 2 and manifest['header']['min_engine_version'] == [1, 21, 130]
+    for module in [manifest['header'], *manifest['modules']]:
+        uid = UUID(module['uuid'])
+        assert uid not in ids and module['version'] == version
+        ids.add(uid)
+        if module.get('type') == 'script':
+            assert module['language'] == 'javascript' and (pack / module['entry']).is_file()
+
+deps = load(bp / 'manifest.json')['dependencies']
+assert deps[0] == {'uuid': load(rp / 'manifest.json')['header']['uuid'], 'version': version}
+assert {m['module_name']: m['version'] for m in deps[1:]} == {
+    '@minecraft/server': '2.4.0', '@minecraft/server-ui': '2.0.0'}
+for m in deps[1:]:
+    assert load(Path('node_modules') / m['module_name'] / 'package.json')['version'] == m['version']
+
+track = (src / 'java/br/thexerex/VoiceTrack.java').read_text()
+lines = []
+for key, start, end, gato, peak in re.findall(
+        r'new Line\("(\w+)",\s*(\d+),\s*(\d+), (true|false), (\d+)\)', track):
+    lines.append(dict(key=key, start=int(start), end=int(end), gato=gato == 'true', peak=int(peak)))
+assert len(lines) == 18 and lines[-1]['end'] < 62380
+energy = (assets / 'voice_envelope.bin').read_bytes()
+assert len(energy) == 6238
+# One RMS envelope peak per two server ticks. No decoding on mobile devices.
+mouth = [round(max(energy[i:i+10]) * 15 / 255) for i in range(0, len(energy), 10)]
+(bp / 'scripts/timeline.js').write_text(
+    f'export const lines = {json.dumps(lines)};\nexport const mouth = {mouth};\n')
+
+write(rp / 'texts/languages.json', ['en_US', 'pt_BR'])
+for locale, talk in [('en_US', 'Talk'), ('pt_BR', 'Conversar')]:
+    lang = load(assets / f'lang/{locale.lower()}.json')
+    assert all('thexerex.voice.' + l['key'] in lang for l in lines)
+    lang.update({'action.interact.thexerex': talk, 'entity.thexerex:message.name': 'Craude'})
+    for name in ('xerex', 'el_gato'):
+        lang[f'entity.thexerex:{name}.name'] = lang['entity.thexerex.' + name]
+    (rp / f'texts/{locale}.lang').write_text(
+        ''.join(f'{key}={text}\n' for key, text in lang.items()), encoding='utf8')
+
+shutil.copytree(assets / 'sounds', rp / 'sounds/thexerex')
+sounds = {}
+for file in sorted((rp / 'sounds/thexerex').glob('*.ogg')):
+    data = file.read_bytes()
+    assert data.startswith(b'OggS') and b'\x01vorbis' in data[:60]
+    voice = file.stem.startswith('el_gato')
+    if voice:
+        assert struct.unpack_from('<Q', data, data.rfind(b'OggS') + 6)[0] == 2750976
+    sound = {'name': f'sounds/thexerex/{file.stem}', 'stream': voice}
+    sounds['thexerex.' + file.stem] = {'category': 'neutral', 'sounds': [sound]}
+assert len(sounds) == 12
+write(rp / 'sounds/sound_definitions.json', {'format_version': '1.14.0', 'sound_definitions': sounds})
+
+shutil.copytree(assets / 'textures/entity', rp / 'textures/thexerex')
+shutil.copyfile(assets / 'textures/gui/face.png', rp / 'textures/thexerex/face.png')
+shutil.copytree(assets / 'geo', rp / 'models/entity', dirs_exist_ok=True)
+animations = load(rp / 'animations/expression.animation.json')['animations']
+for actor, name in [('el_gato', 'gato'), ('xerex', 'xerex')]:
+    data = load(assets / f'animations/{name}.animation.json')
+    data['animations'] = {f'animation.thexerex.{actor}.{k}': v for k, v in data['animations'].items()}
+    animations.update(data['animations'])
+    write(rp / f'animations/{actor}.animation.json', data)
+
+geos = {g['description']['identifier']: {b['name'] for b in g['bones']}
+        for path in (rp / 'models/entity').glob('*.json') for g in load(path)['minecraft:geometry']}
+renders = {key for path in (rp / 'render_controllers').glob('*.json') for key in load(path)['render_controllers']}
+controllers = load(rp / 'animation_controllers/motion.animation_controllers.json')['animation_controllers']
+for entity in (bp / 'entities').glob('*.json'):
+    desc = load(rp / f'entity/{entity.stem}.entity.json')['minecraft:client_entity']['description']
+    assert desc['identifier'] == load(entity)['minecraft:entity']['description']['identifier']
+    assert set(desc['render_controllers']) <= renders
+    for texture in desc['textures'].values():
+        if texture != 'textures/blocks/planks_spruce':
+            assert (rp / (texture + '.png')).is_file()
+    for geometry in desc['geometry'].values():
+        bones = geos[geometry]
+        for anim in desc.get('animations', {}).values():
+            if anim not in controllers:
+                assert set(animations[anim]['bones']) <= bones, (anim, geometry)
+
+packs = []
+for pack in (bp, rp):
+    entries = []
+    for path in pack.rglob('*'):
+        if path.is_file() and not path.name.endswith('.d.ts'):
+            assert path.stat().st_size > 0, path
+            if path.suffix == '.json':
+                load(path)
+            if path.suffix == '.png':
+                assert path.read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
+            entries.append((path.relative_to(pack).as_posix(), path))
+    file = out / f'TheXerex_{pack.name}.mcpack'
+    archive(file, entries)
+    packs.append((file.name, file))
+
+archive(out / 'TheXerex-Bedrock-1.1.0.mcaddon', packs)

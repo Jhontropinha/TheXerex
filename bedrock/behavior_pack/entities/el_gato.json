@@ -1,0 +1,131 @@
+{
+  "format_version": "1.21.100",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "thexerex:el_gato",
+      "is_spawnable": false,
+      "is_summonable": true,
+      "is_experimental": false,
+      "properties": {
+        "thexerex:variant": {
+          "type": "int",
+          "range": [
+            0,
+            2
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "thexerex:motion": {
+          "type": "int",
+          "range": [
+            0,
+            3
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "thexerex:mouth": {
+          "type": "int",
+          "range": [
+            0,
+            15
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "thexerex:accent": {
+          "type": "int",
+          "range": [
+            0,
+            10
+          ],
+          "default": 0,
+          "client_sync": true
+        }
+      }
+    },
+    "component_groups": {
+      "thexerex:gone": {
+        "minecraft:instant_despawn": {}
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "thexerex",
+          "el_gato"
+        ]
+      },
+      "minecraft:collision_box": {
+        "width": 0.68,
+        "height": 1.75
+      },
+      "minecraft:physics": {
+        "has_gravity": true,
+        "has_collision": true
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      },
+      "minecraft:health": {
+        "value": 24,
+        "max": 24
+      },
+      "minecraft:timer": {
+        "looping": false,
+        "time": 145,
+        "time_down_event": {
+          "event": "thexerex:vanish",
+          "target": "self"
+        }
+      },
+      "minecraft:movement": {
+        "value": 0.24
+      },
+      "minecraft:movement.basic": {},
+      "minecraft:navigation.walk": {
+        "can_path_over_water": true,
+        "can_open_doors": false
+      },
+      "minecraft:jump.static": {},
+      "minecraft:behavior.float": {
+        "priority": 0
+      },
+      "minecraft:behavior.look_at_player": {
+        "priority": 1,
+        "look_distance": 24,
+        "probability": 1.0
+      },
+      "minecraft:interact": {
+        "interactions": [
+          {
+            "interact_text": "action.interact.thexerex",
+            "on_interact": {
+              "event": "thexerex:greet",
+              "target": "self"
+            }
+          }
+        ]
+      }
+    },
+    "events": {
+      "thexerex:vanish": {
+        "add": {
+          "component_groups": [
+            "thexerex:gone"
+          ]
+        }
+      },
+      "thexerex:greet": {
+        "trigger": "thexerex:respond"
+      },
+      "thexerex:respond": {
+        "set_property": {
+          "thexerex:accent": 2
+        }
+      }
+    }
+  }
+}
