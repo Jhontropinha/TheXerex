@@ -125,7 +125,7 @@ public final class VoicePlayer extends AbstractTickableSoundInstance {
         if (v.getId() == current.signal.actor()) {
             head.setRotX(head.getRotX() - mouth(v) * .22f - accent() * .31f);
             if (!current.line.gato()) head.setRotY(head.getRotY() + VoiceTrack.energy(current.ms) * .24f);
-        } else if (v.xerex() && v.distanceToSqr(current.x,current.y,current.z) < 1600) {
+        } else if (v.xerex() && v.blockPosition().closerThan(current.signal.at(), 40)) {
             head.setRotX(head.getRotX() + accent() * .62f);
         }
     }

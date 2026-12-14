@@ -30,6 +30,12 @@ public final class TheXerex {
     static final RegistryObject<EntityType<Visitor>> XEREX = visitor("xerex", 0.64f, 1.95f);
     static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(id("whisper"), () -> "2", "2"::equals, "2"::equals);
 
+    // Keep the original registrations first for worlds created with V1.0.0.
+    static {
+        for (Cue cue : Cue.values()) {
+            if (cue.audio) recording(cue.key());
+        }
+    }
     static final RegistryObject<SoundEvent> VOICE = recording("el_gato");
     static final RegistryObject<SoundEvent> POSITIONAL = recording("el_gato_3d");
     static final RegistryObject<SoundEvent> CAVE = recording("el_gato_cave");
@@ -46,9 +52,6 @@ public final class TheXerex {
     public TheXerex() {
         GeckoLib.initialize();
         var bus = FMLJavaModLoadingContext.get().getModEventBus();
-        for (Cue cue : Cue.values()) {
-            if (cue.audio) SOUNDS.register(cue.key(), () -> SoundEvent.createVariableRangeEvent(id(cue.key())));
-        }
         TYPES.register(bus);
         SOUNDS.register(bus);
         PARTICLES.register(bus);
