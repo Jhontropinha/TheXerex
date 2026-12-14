@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'br.thexerex'
-version = '1.0.1'
+version = '1.1.0'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
@@ -102,6 +102,6 @@ tasks.register('packageMod', Zip) {
     dependsOn 'reobfJar', 'check'
     destinationDirectory = layout.buildDirectory.dir('distributions')
     from(tasks.jar.archiveFile)
-    from('README.md') { rename { 'INSTALACAO.md' } }
-    from('cover.png')
+    from('../README.md') { rename { 'INSTALACAO.md' } }
+    from('../cover.png')
 }

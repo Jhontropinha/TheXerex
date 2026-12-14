@@ -4,4 +4,4 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
-rootProject.name = 'TheXerex'
+rootProject.name = 'TheXerex-Java'
