@@ -54,6 +54,12 @@ tasks.register('verifyAssets') {
                 assert new String(ogg.bytes, 0, 4, 'ASCII') == 'OggS'
             }
         }
+        fileTree(assets).matching { include '**/*.png' }.each { texture ->
+            def pixels = javax.imageio.ImageIO.read(texture)
+            assert pixels != null && (0..<pixels.height).any { y ->
+                (0..<pixels.width).any { x -> (pixels.getRGB(x,y) >>> 24) > 0 }
+            } : "Empty texture: $texture"
+        }
         ['gato', 'cracked', 'hollow', 'xerex'].each { model ->
             def geometry = parse("geo/${model}.geo.json")['minecraft:geometry'][0]
             def animations = parse("animations/${model == 'xerex' ? 'xerex' : 'gato'}.animation.json").animations
@@ -66,3 +72,16 @@ tasks.register('verifyAssets') {
     }
 }
 check.dependsOn verifyAssets
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.register('packageMod', Zip) {
+    dependsOn 'reobfJar', 'check'
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    from(tasks.jar.archiveFile)
+    from('README.md') { rename { 'INSTALACAO.md' } }
+    from('cover.png')
+}

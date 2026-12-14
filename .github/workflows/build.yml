@@ -18,9 +18,11 @@ jobs:
       - name: Run Minecraft GameTests
         run: ./gradlew -PgameTests runGameTestServer -x downloadAssets
       - name: Build without test fixtures
-        run: ./gradlew clean build
+        run: ./gradlew clean build packageMod
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: TheXerex
-          path: build/libs/TheXerex-*.jar
+          path: |
+            build/libs/TheXerex-*.jar
+            build/distributions/TheXerex-*.zip
           if-no-files-found: error
