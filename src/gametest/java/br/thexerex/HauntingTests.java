@@ -53,4 +53,46 @@ public class HauntingTests {
             h.succeed();
         });
     }
+
+    @GameTest(template = "room")
+    public static void recordingIntervals(GameTestHelper h) {
+        var random = new java.util.Random(28);
+        var delays = new java.util.HashSet<Integer>();
+        for (int i = 0; i < 10000; i++) {
+            double roll = random.nextDouble();
+            int wait = Recording.interval(10, 25, 1, roll);
+            delays.add(wait);
+            h.assertTrue(wait >= 600 && wait <= 1500, "wait outside limits");
+            h.assertTrue(wait == Recording.interval(25, 10, 1, roll), "inverted interval");
+            h.assertTrue(wait >= Recording.interval(10, 25, 2, roll), "frequency");
+        }
+        h.assertTrue(delays.size() > 850, "no variation");
+        var first = new CompoundTag();
+        first.putInt("voiceAge", 599);
+        first.putInt("voiceWait", 0);
+        h.assertTrue(!Recording.ready(first, 10, 25), "shared cue too early");
+        first.putInt("voiceAge", 600);
+        h.assertTrue(Recording.ready(first, 10, 25), "lower bound");
+        h.assertTrue(!Recording.ready(new CompoundTag(), 10, 25), "new player inherited an event");
+        h.succeed();
+    }
+
+    @GameTest(template = "room")
+    public static void recordingTimeline(GameTestHelper h) {
+        int end = 0;
+        for (var line : VoiceTrack.LINES) {
+            h.assertTrue(line.from() >= end && line.to() > line.from(), "overlapping lines");
+            if (line.gato()) {
+                h.assertTrue(VoiceTrack.at(line.peak()) == line, "peak outside line");
+                h.assertTrue(VoiceTrack.energy(line.peak()) > .35f, "peak in silence");
+            }
+            end = line.to();
+        }
+        h.assertTrue(end < Recording.TICKS * 50 && VoiceTrack.at(30000) == null, "pause");
+        h.assertTrue(VoiceTrack.at(Recording.REVEAL * 50).key().equals("virus"), "reveal");
+        h.assertTrue(Recording.TICKS == 1248, "duration");
+        h.assertTrue(TheXerex.VOICE.isPresent() && TheXerex.POSITIONAL.isPresent()
+                && TheXerex.CAVE.isPresent(), "missing sound");
+        h.succeed();
+    }
 }
