@@ -1,0 +1,56 @@
+{
+  "knock": {
+    "subtitle": "subtitles.thexerex.knock",
+    "sounds": [
+      "thexerex:knock"
+    ]
+  },
+  "steps": {
+    "subtitle": "subtitles.thexerex.steps",
+    "sounds": [
+      "thexerex:steps"
+    ]
+  },
+  "breath": {
+    "subtitle": "subtitles.thexerex.breath",
+    "sounds": [
+      "thexerex:breath"
+    ]
+  },
+  "drone": {
+    "subtitle": "subtitles.thexerex.drone",
+    "sounds": [
+      "thexerex:drone"
+    ]
+  },
+  "craude": {
+    "subtitle": "subtitles.thexerex.craude",
+    "sounds": [
+      "thexerex:craude"
+    ]
+  },
+  "distort": {
+    "subtitle": "subtitles.thexerex.distort",
+    "sounds": [
+      "thexerex:distort"
+    ]
+  },
+  "hunt": {
+    "subtitle": "subtitles.thexerex.hunt",
+    "sounds": [
+      "thexerex:hunt"
+    ]
+  },
+  "scream": {
+    "subtitle": "subtitles.thexerex.scream",
+    "sounds": [
+      "thexerex:scream"
+    ]
+  },
+  "scare": {
+    "subtitle": "subtitles.thexerex.scare",
+    "sounds": [
+      "thexerex:scare"
+    ]
+  }
+}
