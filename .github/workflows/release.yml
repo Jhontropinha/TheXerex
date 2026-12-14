@@ -7,7 +7,7 @@ on:
         required: true
         type: string
       run_id:
-        description: Successful Forge build on main for the tagged commit
+        description: Successful Java and Bedrock build on main for the tagged commit
         required: true
         type: string
 permissions:
@@ -34,12 +34,21 @@ jobs:
           jq -e --arg sha "$sha" '.head_sha == $sha and .conclusion == "success" and
             .event == "push" and .head_branch == "main" and .path == ".github/workflows/build.yml"' <<< "$run"
           test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
-          gh run download "$RUN_ID" --name TheXerex --dir packages
-          name="TheXerex-${TAG#v}"
+          test "$sha" = "$GITHUB_SHA"
+          gh run download "$RUN_ID" --name TheXerex-Java --dir packages
+          gh run download "$RUN_ID" --name TheXerex-Bedrock --dir bedrock
+          name="TheXerex-Java-${TAG#v}"
+          addon="bedrock/TheXerex-Bedrock-${TAG#v}.mcaddon"
           jar="packages/libs/$name.jar"
           zip="packages/distributions/$name.zip"
           unzip -tq "$jar"
           unzip -tq "$zip"
           unzip -p "$zip" "$name.jar" | cmp - "$jar"
-          sha256sum "$jar" "$zip"
-          gh release upload "$TAG" "$jar" "$zip"
+          unzip -tq "$addon"
+          for pack in behavior resource; do
+            unzip -p "$addon" "TheXerex_${pack}_pack.mcpack" > pack.zip
+            unzip -tq pack.zip
+            unzip -p pack.zip manifest.json | jq -e --arg version "${TAG#v}" '(.header.version | join(".")) == $version'
+          done
+          sha256sum "$jar" "$zip" "$addon"
+          gh release upload "$TAG" "$jar" "$zip" "$addon"
