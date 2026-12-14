@@ -1,0 +1,70 @@
+package br.thexerex;
+
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.*;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.*;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import software.bernie.geckolib.model.DefaultedEntityGeoModel;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
+
+@Mod.EventBusSubscriber(modid = TheXerex.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class ClientModels {
+    @SubscribeEvent
+    public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(TheXerex.GATO.get(), Renderer::new);
+        event.registerEntityRenderer(TheXerex.XEREX.get(), Renderer::new);
+    }
+
+    private static final class Renderer extends GeoEntityRenderer<Visitor> {
+        Renderer(EntityRendererProvider.Context ctx) {
+            super(ctx, new Model());
+            addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        }
+    }
+
+    private static final class Model extends DefaultedEntityGeoModel<Visitor> {
+        Model() { super(TheXerex.id("visitor"), true); }
+        private String variant(Visitor v) {
+            if (v.xerex()) return v.day() == 2 ? "shadow" : "xerex";
+            return v.day() >= 5 ? "hollow" : v.day() == 4 ? "cracked" : "gato";
+        }
+        @Override public ResourceLocation getTextureResource(Visitor v) {
+            return TheXerex.id("textures/entity/" + variant(v) + ".png");
+        }
+        @Override public ResourceLocation getModelResource(Visitor v) {
+            return TheXerex.id("geo/" + (v.xerex() ? "xerex" : variant(v)) + ".geo.json");
+        }
+        @Override public ResourceLocation getAnimationResource(Visitor v) {
+            return TheXerex.id("animations/" + (v.xerex() ? "xerex" : "gato") + ".animation.json");
+        }
+    }
+
+    @SubscribeEvent
+    public static void particles(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(TheXerex.ASH.get(), sprites -> (type, level, x, y, z, dx, dy, dz) ->
+                new Ash(level, x,y,z,dx,dy,dz,sprites));
+    }
+
+    private static final class Ash extends TextureSheetParticle {
+        Ash(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, SpriteSet sprites) {
+            super(level,x,y,z);
+            pickSprite(sprites);
+            xd = dx;
+            yd = dy + .035;
+            zd = dz;
+            lifetime = 19 + random.nextInt(16);
+            quadSize = .055f;
+        }
+        @Override public void tick() {
+            super.tick();
+            alpha = 1f - age / (float) lifetime;
+            roll += .06f;
+        }
+        @Override public ParticleRenderType getRenderType() { return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT; }
+    }
+}

@@ -12,19 +12,19 @@ minecraft {
     mappings channel: 'official', version: '1.20.1'
     runs {
         configureEach {
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', file('build/createSrgToMcp/output.srg').absolutePath
             workingDirectory project.file("run/${name}")
             mods { thexerex { source sourceSets.main } }
         }
         client {}
+        gameTestServer { property 'forge.enabledGameTestNamespaces', 'thexerex' }
         server { args '--nogui' }
     }
 }
 
 repositories {
-    exclusiveContent {
-        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
-        filter { includeGroup 'maven.modrinth' }
-    }
+    maven { url = "https://api.modrinth.com/maven"; content { includeGroup "maven.modrinth" } }
 }
 
 dependencies {
@@ -33,3 +33,36 @@ dependencies {
 }
 
 jar.finalizedBy 'reobfJar'
+
+// Include test fixtures only in the explicit GameTest run.
+if (providers.gradleProperty('gameTests').isPresent()) {
+    sourceSets.main.java.srcDir 'src/gametest/java'
+    sourceSets.main.resources.srcDir 'src/gametest/resources'
+}
+
+tasks.register('verifyAssets') {
+    def assets = file('src/main/resources/assets/thexerex')
+    inputs.dir assets
+    doLast {
+        def parse = { path -> new groovy.json.JsonSlurper().parse(new File(assets, path), 'UTF-8') }
+        def en = parse('lang/en_us.json')
+        assert en.keySet() == parse('lang/pt_br.json').keySet()
+        parse('sounds.json').each { name, event ->
+            assert en[event.subtitle]
+            event.sounds.each { sound ->
+                def ogg = new File(assets, "sounds/${sound.split(':')[1]}.ogg")
+                assert new String(ogg.bytes, 0, 4, 'ASCII') == 'OggS'
+            }
+        }
+        ['gato', 'cracked', 'hollow', 'xerex'].each { model ->
+            def geometry = parse("geo/${model}.geo.json")['minecraft:geometry'][0]
+            def animations = parse("animations/${model == 'xerex' ? 'xerex' : 'gato'}.animation.json").animations
+            assert animations.keySet().containsAll(['watch','walk','run','chase'])
+            animations.values().each { assert geometry.bones.name.containsAll(it.bones.keySet()) }
+            def image = javax.imageio.ImageIO.read(new File(assets, "textures/entity/${model}.png"))
+            assert image.width == geometry.description.texture_width
+            assert image.height == geometry.description.texture_height
+        }
+    }
+}
+check.dependsOn verifyAssets

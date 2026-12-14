@@ -1,0 +1,64 @@
+package br.thexerex;
+
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.network.*;
+import net.minecraftforge.network.simple.SimpleChannel;
+import net.minecraftforge.registries.*;
+import software.bernie.geckolib.GeckoLib;
+
+@Mod(TheXerex.ID)
+public final class TheXerex {
+    public static final String ID = "thexerex";
+    static ResourceLocation id(String path) { return new ResourceLocation(ID, path); }
+
+    private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ID);
+    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, ID);
+    private static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES =
+            DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, ID);
+    static final RegistryObject<SimpleParticleType> ASH = PARTICLES.register("ash", () -> new SimpleParticleType(false));
+    static final RegistryObject<EntityType<Visitor>> GATO = visitor("el_gato", 0.72f, 1.75f);
+    static final RegistryObject<EntityType<Visitor>> XEREX = visitor("xerex", 0.64f, 1.95f);
+    static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(id("whisper"), () -> "1", "1"::equals, "1"::equals);
+
+    private static RegistryObject<EntityType<Visitor>> visitor(String name, float width, float height) {
+        return TYPES.register(name, () -> EntityType.Builder.<Visitor>of(Visitor::new, MobCategory.CREATURE)
+                .sized(width, height).noSave().clientTrackingRange(6).build(id(name).toString()));
+    }
+
+    public TheXerex() {
+        GeckoLib.initialize();
+        var bus = FMLJavaModLoadingContext.get().getModEventBus();
+        for (Cue cue : Cue.values()) {
+            if (cue.audio) SOUNDS.register(cue.key(), () -> SoundEvent.createVariableRangeEvent(id(cue.key())));
+        }
+        TYPES.register(bus);
+        SOUNDS.register(bus);
+        PARTICLES.register(bus);
+        bus.addListener(this::attributes);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Settings.COMMON);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, Settings.CLIENT);
+        CHANNEL.messageBuilder(Cue.Signal.class, 0, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((s, b) -> b.writeEnum(s.cue()).writeBlockPos(s.at()).writeByte(s.phase()))
+                .decoder(b -> new Cue.Signal(b.readEnum(Cue.class), b.readBlockPos(), b.readUnsignedByte()))
+                .consumerMainThread((s, ctx) -> ClientEffects.receive(s)).add();
+        MinecraftForge.EVENT_BUS.register(new Haunting());
+    }
+
+    private void attributes(EntityAttributeCreationEvent e) {
+        for (var type : java.util.List.of(GATO, XEREX)) {
+            e.put(type.get(), Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 24)
+                    .add(Attributes.MOVEMENT_SPEED, .28).add(Attributes.FOLLOW_RANGE, 42)
+                    .add(Attributes.ATTACK_DAMAGE, 3).build());
+        }
+    }
+}
