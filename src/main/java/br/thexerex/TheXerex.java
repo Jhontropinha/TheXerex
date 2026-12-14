@@ -28,7 +28,15 @@ public final class TheXerex {
     static final RegistryObject<SimpleParticleType> ASH = PARTICLES.register("ash", () -> new SimpleParticleType(false));
     static final RegistryObject<EntityType<Visitor>> GATO = visitor("el_gato", 0.72f, 1.75f);
     static final RegistryObject<EntityType<Visitor>> XEREX = visitor("xerex", 0.64f, 1.95f);
-    static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(id("whisper"), () -> "1", "1"::equals, "1"::equals);
+    static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(id("whisper"), () -> "2", "2"::equals, "2"::equals);
+
+    static final RegistryObject<SoundEvent> VOICE = recording("el_gato");
+    static final RegistryObject<SoundEvent> POSITIONAL = recording("el_gato_3d");
+    static final RegistryObject<SoundEvent> CAVE = recording("el_gato_cave");
+
+    private static RegistryObject<SoundEvent> recording(String name) {
+        return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(id(name)));
+    }
 
     private static RegistryObject<EntityType<Visitor>> visitor(String name, float width, float height) {
         return TYPES.register(name, () -> EntityType.Builder.<Visitor>of(Visitor::new, MobCategory.CREATURE)
@@ -51,6 +59,15 @@ public final class TheXerex {
                 .encoder((s, b) -> b.writeEnum(s.cue()).writeBlockPos(s.at()).writeByte(s.phase()))
                 .decoder(b -> new Cue.Signal(b.readEnum(Cue.class), b.readBlockPos(), b.readUnsignedByte()))
                 .consumerMainThread((s, ctx) -> ClientEffects.receive(s)).add();
+        CHANNEL.messageBuilder(Recording.Start.class, 1, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((s, b) -> {
+                    b.writeLong(s.tick());
+                    b.writeBlockPos(s.at());
+                    b.writeInt(s.actor());
+                    b.writeBoolean(s.cave());
+                })
+                .decoder(b -> new Recording.Start(b.readLong(), b.readBlockPos(), b.readInt(), b.readBoolean()))
+                .consumerMainThread((s, ctx) -> VoicePlayer.queue(s)).add();
         MinecraftForge.EVENT_BUS.register(new Haunting());
     }
 

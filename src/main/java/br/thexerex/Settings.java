@@ -11,6 +11,11 @@ final class Settings {
     static final DoubleValue SCARES = server.defineInRange("scareChance", .32, 0., 1.);
     static final DoubleValue DIFFICULTY = server.defineInRange("difficulty", 1., .25, 2.);
     static final DoubleValue SPEED = server.defineInRange("daySpeed", 1., .1, 20.);
+    static final BooleanValue RECORDING = server.define("memeEnabled", true);
+    static final IntValue MIN_MINUTES = server.defineInRange("memeMinMinutes", 10, 1, 240);
+    static final IntValue MAX_MINUTES = server.defineInRange("memeMaxMinutes", 25, 1, 240);
+    static final DoubleValue RATE = server.comment("Higher values favor shorter waits within the configured range.")
+            .defineInRange("memeFrequency", 1., .1, 5.);
     private static final EnumMap<Cue, BooleanValue> events = new EnumMap<>(Cue.class);
     static {
         server.push("events");
@@ -27,5 +32,11 @@ final class Settings {
     static final BooleanValue LIGHT = client.define("lightingEffects", true);
     static final BooleanValue FLASH = client.define("flashes", false);
     static final BooleanValue INTENSE = client.define("intenseLighting", false);
+    static final BooleanValue VOICE = client.define("memeEnabled", true);
+    static final DoubleValue VOICE_VOLUME = client.defineInRange("memeVolume", 1., 0., 1.);
+    static final BooleanValue SPATIAL = client.define("memeSpatial", true);
+    static final BooleanValue SYNC = client.define("memeEntitySync", true);
+    static final BooleanValue CAPTIONS = client.define("memeSubtitles", true);
+    static final BooleanValue EFFECTS = client.define("memeVisualEffects", true);
     static final ForgeConfigSpec CLIENT = client.build();
 }

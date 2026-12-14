@@ -18,7 +18,18 @@ import static br.thexerex.Cue.*;
 public final class Haunting {
     @SubscribeEvent
     public void login(PlayerEvent.PlayerLoggedInEvent event) {
+        event.getEntity().getPersistentData().remove(Recording.ACTIVE);
         Progress.data(event.getEntity()).remove("clock");
+    }
+
+    @SubscribeEvent
+    public void logout(PlayerEvent.PlayerLoggedOutEvent event) {
+        event.getEntity().getPersistentData().remove(Recording.ACTIVE);
+    }
+
+    @SubscribeEvent
+    public void changeWorld(PlayerEvent.PlayerChangedDimensionEvent event) {
+        event.getEntity().getPersistentData().remove(Recording.ACTIVE);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -32,7 +43,9 @@ public final class Haunting {
     @SubscribeEvent
     public void tick(TickEvent.PlayerTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p)
-                || p instanceof FakePlayer || p.tickCount % 20 != 0 || !p.isAlive() || p.isSpectator()) return;
+                || p instanceof FakePlayer || !p.isAlive() || p.isSpectator()) return;
+        boolean recording = Recording.active(p);
+        if (p.tickCount % 20 != 0) return;
         var level = p.serverLevel();
         var tag = Progress.data(p);
         BlockPos here = p.blockPosition();
@@ -42,6 +55,7 @@ public final class Haunting {
         int day = Progress.advance(tag, level.getServer().overworld().getDayTime(), Settings.SPEED.get(), dark, moving);
         int mined = Math.max(0, tag.getInt("mine") - 1);
         tag.putInt("mine", mined);
+        if (recording || (!p.isSleeping() && Recording.update(p, tag, day, mined > 0))) return;
         int wait = tag.contains("wait") ? tag.getInt("wait") - 1 : 25 + p.getRandom().nextInt(45);
         if (day > tag.getInt("chapter") && day > 1) wait = Math.min(wait, 12);
         tag.putInt("wait", wait);

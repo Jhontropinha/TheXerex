@@ -4,11 +4,12 @@ plugins {
 }
 
 group = 'br.thexerex'
-version = '1.0.0'
+version = '1.0.1'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
 minecraft {
+    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
     mappings channel: 'official', version: '1.20.1'
     runs {
         configureEach {
@@ -50,9 +51,27 @@ tasks.register('verifyAssets') {
         parse('sounds.json').each { name, event ->
             assert en[event.subtitle]
             event.sounds.each { sound ->
-                def ogg = new File(assets, "sounds/${sound.split(':')[1]}.ogg")
+                def ogg = new File(assets, "sounds/${(sound instanceof String ? sound : sound.name).split(':')[1]}.ogg")
                 assert new String(ogg.bytes, 0, 4, 'ASCII') == 'OggS'
             }
+        }
+        assert new File(assets, 'voice_envelope.bin').length() == 6238
+        ['el_gato': 2, 'el_gato_3d': 1, 'el_gato_cave': 1].each { track, channels ->
+            def bytes = new File(assets, "sounds/${track}.ogg").bytes
+            def data = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            assert new String(bytes, 29, 6, 'ASCII') == 'vorbis'
+            assert data.get(39) == channels && data.getInt(40) == 44100
+            int page = 0
+            long samples = 0
+            while (page < bytes.length) {
+                assert new String(bytes, page, 4, 'ASCII') == 'OggS'
+                samples = data.getLong(page + 6)
+                int count = Byte.toUnsignedInt(bytes[page + 26])
+                int size = 27 + count
+                for (int i = 0; i < count; i++) size += Byte.toUnsignedInt(bytes[page + 27 + i])
+                page += size
+            }
+            assert page == bytes.length && samples == 2750976
         }
         fileTree(assets).matching { include '**/*.png' }.each { texture ->
             def pixels = javax.imageio.ImageIO.read(texture)
@@ -62,6 +81,7 @@ tasks.register('verifyAssets') {
         }
         ['gato', 'cracked', 'hollow', 'xerex'].each { model ->
             def geometry = parse("geo/${model}.geo.json")['minecraft:geometry'][0]
+            assert geometry.bones.name.contains('jaw')
             def animations = parse("animations/${model == 'xerex' ? 'xerex' : 'gato'}.animation.json").animations
             assert animations.keySet().containsAll(['watch','walk','run','chase'])
             animations.values().each { assert geometry.bones.name.containsAll(it.bones.keySet()) }

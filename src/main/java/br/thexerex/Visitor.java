@@ -27,6 +27,7 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
     private static final RawAnimation CHASE = RawAnimation.begin().thenLoop("chase");
     private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
     private UUID witness;
+    private long performingUntil;
     private Cue encounter;
     private int lifespan, gaze, pursueUntil, nextAttack, nextLine, hidingUntil;
     private boolean startled, triedScare;
@@ -54,14 +55,31 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
     }
 
     static boolean appear(ServerPlayer p, int day, Cue cue, BlockPos window) {
+        return spawn(p, day, cue, window, false) != null;
+    }
+
+    static Visitor speaker(ServerPlayer p, int day) {
+        return spawn(p, day, CAT, null, true);
+    }
+
+    boolean canSpeak() {
+        return !xerex() && level().getGameTime() >= performingUntil;
+    }
+
+    void performUntil(long tick) {
+        performingUntil = tick;
+        lifespan = Math.max(lifespan, tickCount + (int)(tick - level().getGameTime()));
+    }
+
+    private static Visitor spawn(ServerPlayer p, int day, Cue cue, BlockPos window, boolean recording) {
         ServerLevel level = p.serverLevel();
         double frequency = Settings.FREQUENCY.get();
-        if (frequency == 0 || p.getRandom().nextDouble() >= Math.min(1, frequency)) return false;
+        if (frequency == 0 || p.getRandom().nextDouble() >= Math.min(1, frequency)) return null;
         if (!level.getEntitiesOfClass(Visitor.class, p.getBoundingBox().inflate(48),
-                v -> p.getUUID().equals(v.witness)).isEmpty()) return false;
+                v -> p.getUUID().equals(v.witness)).isEmpty()) return null;
         boolean cat = cue == CAT || cue == QUESTION || cue == WINDOW && day < 3;
         Visitor v = (cat ? TheXerex.GATO : TheXerex.XEREX).get().create(level);
-        if (v == null) return false;
+        if (v == null) return null;
         v.witness = p.getUUID();
         v.encounter = cue;
         v.entityData.set(STAGE, day);
@@ -84,13 +102,13 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
                         || !level.getFluidState(feet).isEmpty()) continue;
                 v.moveTo(feet.getX()+.5, feet.getY(), feet.getZ()+.5, p.getYRot()+180, 0);
                 if (!level.noCollision(v) || v.distanceToSqr(p) < 4 || window == null && !p.hasLineOfSight(v)) continue;
-                if (!level.addFreshEntity(v)) return false;
-                if (cue == QUESTION || cue == CAT && day <= 2) v.speak(p);
+                if (!level.addFreshEntity(v)) return null;
+                if (!recording && (cue == QUESTION || cue == CAT && day <= 2)) v.speak(p);
                 if (cue == HUNT) HUNT.send(p, feet, day);
-                return true;
+                return v;
             }
         }
-        return false;
+        return null;
     }
 
     private static boolean nearTree(Level level, BlockPos pos) {
@@ -138,11 +156,11 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
         boolean watched = visible && p.getLookAngle().dot(getEyePosition().subtract(p.getEyePosition()).normalize()) > .93;
         gaze = watched ? gaze + 5 : 0;
         if (encounter == WINDOW || encounter == SILHOUETTE) {
-            if (gaze >= 20 || distanceToSqr(p) < 9) vanish();
+            if (level().getGameTime() >= performingUntil && (gaze >= 20 || distanceToSqr(p) < 9)) vanish();
             return;
         }
         boolean hostile = day() >= 4 && !p.isCreative() && level().getDifficulty() != Difficulty.PEACEFUL;
-        if (!hostile && (startled || day() >= 3 && gaze >= 35)) {
+        if (!hostile && (startled || day() >= 3 && gaze >= 35 && level().getGameTime() >= performingUntil)) {
             vanish();
             return;
         }

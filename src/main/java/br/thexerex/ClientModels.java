@@ -29,6 +29,14 @@ public final class ClientModels {
 
     private static final class Model extends DefaultedEntityGeoModel<Visitor> {
         Model() { super(TheXerex.id("visitor"), true); }
+        @Override public void setCustomAnimations(Visitor v, long id,
+                software.bernie.geckolib.core.animation.AnimationState<Visitor> state) {
+            super.setCustomAnimations(v, id, state);
+            var head = getBone("head").orElse(null);
+            var jaw = getBone("jaw").orElse(null);
+            if (head != null && jaw != null) VoicePlayer.animate(v, head, jaw);
+        }
+
         private String variant(Visitor v) {
             if (v.xerex()) return v.day() == 2 ? "shadow" : "xerex";
             return v.day() >= 5 ? "hollow" : v.day() == 4 ? "cracked" : "gato";

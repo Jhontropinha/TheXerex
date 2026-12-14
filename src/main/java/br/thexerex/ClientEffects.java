@@ -60,11 +60,13 @@ public final class ClientEffects {
 
     @SubscribeEvent
     public static void quiet(PlaySoundEvent event) {
-        if (silence > 0 && event.getOriginalSound().getSource() != SoundSource.MASTER) event.setSound(null);
+        if (silence > 0 && !(event.getOriginalSound() instanceof VoicePlayer)
+                && event.getOriginalSound().getSource() != SoundSource.MASTER) event.setSound(null);
     }
 
     @SubscribeEvent
     public static void leave(ClientPlayerNetworkEvent.LoggingOut event) {
+        VoicePlayer.clear();
         silence = distortion = flicker = scare = glimpse = sign = disconnect = 0;
     }
 
@@ -90,6 +92,24 @@ public final class ClientEffects {
         var g = event.getGuiGraphics();
         var mc = Minecraft.getInstance();
         int w = g.guiWidth(), h = g.guiHeight();
+        float accent = VoicePlayer.accent();
+        if (accent > 0 && Settings.EFFECTS.get() && Settings.DISTORT.get()) {
+            int edge = (int)(accent * w * .06);
+            g.fill(0,0,edge,h,0x590e0306);
+            g.fill(w-edge,0,w,h,0x590e0306);
+        }
+        var line = VoicePlayer.caption();
+        if (line != null) {
+            var text = Component.translatable("thexerex.voice." + line.key());
+            var rows = mc.font.split(text, Math.max(40, w-24));
+            int y = h - 62 - rows.size()*10;
+            for (var row : rows) {
+                int width = mc.font.width(row)/2;
+                g.fill(w/2-width-4,y-1,w/2+width+4,y+9,0xd20e090d);
+                g.drawCenteredString(mc.font, row, w/2,y,line.gato() ? 0xffcea4 : 0xe0e5ef);
+                y += 10;
+            }
+        }
         if (flicker > 0) {
             double wave = Math.sin(flicker * .18);
             int alpha = (int)(wave*wave * (Settings.INTENSE.get() ? 195 : 95));
