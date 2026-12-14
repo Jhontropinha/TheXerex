@@ -19,6 +19,8 @@ public final class VoicePlayer extends AbstractTickableSoundInstance {
     private static VoicePlayer current;
     private final Recording.Start signal;
     private final ClientLevel world;
+    private final long playAt;
+    private static long lastStart = Long.MIN_VALUE;
     private volatile int channel;
     private boolean started;
     private int ms;
@@ -29,6 +31,9 @@ public final class VoicePlayer extends AbstractTickableSoundInstance {
                 SoundSource.VOICE, RandomSource.create());
         this.signal = signal;
         world = level;
+        var mc = Minecraft.getInstance();
+        var info = mc.player.connection.getPlayerInfo(mc.player.getUUID());
+        playAt = signal.tick() - (info == null ? 0 : Recording.latencyTicks(info.getLatency()));
         relative = !spatial;
         attenuation = spatial ? Attenuation.LINEAR : Attenuation.NONE;
         if (spatial) position(Vec3.atCenterOf(signal.at()));
@@ -36,11 +41,24 @@ public final class VoicePlayer extends AbstractTickableSoundInstance {
     }
 
     static void queue(Recording.Start signal) {
-        var level = Minecraft.getInstance().level;
+        var mc = Minecraft.getInstance();
+        if (mc.player == null || !mc.player.isAlive() || signal.tick() <= lastStart) return;
+        var level = mc.level;
         if (level == null || current != null || !Settings.VOICE.get()) return;
-        long lead = signal.tick() - level.getGameTime();
-        if (lead < -100 || lead > 100) return;
+        if (!Recording.timely(level.getGameTime(), signal.tick())) return;
+        lastStart = signal.tick();
         current = new VoicePlayer(signal, level, Settings.SPATIAL.get());
+    }
+
+    static boolean playing() { return current != null; }
+
+    static void cancel(long tick) {
+        if (current != null && current.signal.tick() == tick) clear();
+    }
+
+    static void reset() {
+        clear();
+        lastStart = Long.MIN_VALUE;
     }
 
     static void clear() {
@@ -54,14 +72,14 @@ public final class VoicePlayer extends AbstractTickableSoundInstance {
     public static void update(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END || current == null) return;
         var mc = Minecraft.getInstance();
-        if (mc.level != current.world || mc.player == null || !Settings.VOICE.get()) {
+        if (mc.level != current.world || mc.player == null || !mc.player.isAlive() || mc.player.isSpectator() || !Settings.VOICE.get()) {
             clear();
             return;
         }
         if (mc.isPaused()) return;
         if (current.started) {
             if (!mc.getSoundManager().isActive(current)) clear();
-        } else if (mc.level.getGameTime() >= current.signal.tick()) {
+        } else if (mc.level.getGameTime() >= current.playAt) {
             current.started = true;
             mc.getSoundManager().play(current);
         }
@@ -76,11 +94,14 @@ public final class VoicePlayer extends AbstractTickableSoundInstance {
     @SubscribeEvent
     public static void sample(TickEvent.RenderTickEvent event) {
         if (event.phase != TickEvent.Phase.START || current == null) return;
+        if (Minecraft.getInstance().isPaused()) return;
         int source = current.channel;
         if (source == 0 || !AL10.alIsSource(source)) return;
         int sample = AL10.alGetSourcei(source, AL11.AL_SAMPLE_OFFSET);
         if (sample < 0 || sample >= Recording.SAMPLES) return;
-        current.ms = (int)(sample * 1000L / 44100);
+        int ms = (int)(sample * 1000L / 44100);
+        if (ms < current.ms) return;
+        current.ms = ms;
         current.line = VoiceTrack.at(current.ms);
     }
 

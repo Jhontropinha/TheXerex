@@ -14,7 +14,16 @@ final class Recording {
     static final int TICKS = (SAMPLES + 2204) / 2205;
     // First high-energy onset after the long break, measured at 33.95 s.
     static final int REVEAL = 679;
+    record Stop(long tick) {}
     record Start(long tick, BlockPos at, int actor, boolean cave) {}
+
+    static int latencyTicks(int roundTripMs) {
+        return Math.min(15, Math.max(0, (roundTripMs + 50) / 100));
+    }
+
+    static boolean timely(long now, long scheduled) {
+        return scheduled >= now - 12 && scheduled <= now + 80;
+    }
 
     static int interval(int a, int b, double rate, double roll) {
         int low = Math.min(a, b) * 60, high = Math.max(a, b) * 60;
@@ -33,11 +42,15 @@ final class Recording {
         if (!root.contains(ACTIVE)) return false;
         var active = root.getCompound(ACTIVE);
         long elapsed = p.level().getGameTime() - active.getLong("start");
+        if (!Settings.RECORDING.get()) {
+            TheXerex.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Stop(active.getLong("start")));
+        }
         if (elapsed >= TICKS || !Settings.RECORDING.get()) {
             root.remove(ACTIVE);
             return false;
         }
-        if (elapsed == REVEAL && active.getBoolean("reveal") && Settings.enabled(Cue.WATCHER)) {
+        if (elapsed >= REVEAL && active.getBoolean("reveal") && Settings.enabled(Cue.WATCHER)) {
+            active.putBoolean("reveal", false);
             Visitor.appear(p, active.getInt("day"), Cue.WATCHER, null);
         }
         return true;
@@ -67,7 +80,7 @@ final class Recording {
         if (remaining > 0 && data.getInt("voiceAge") < 60 * Math.max(min, max)
                 && (!tense || p.getRandom().nextInt(10) != 0)) return false;
 
-        long start = level.getGameTime() + 12;
+        long start = level.getGameTime() + 30;
         Visitor actor = nearby.stream().filter(Visitor::canSpeak)
                 .min(Comparator.comparingDouble(p::distanceToSqr)).orElse(null);
         if (nearby.isEmpty() && Settings.enabled(Cue.CAT) && p.getRandom().nextBoolean()) {

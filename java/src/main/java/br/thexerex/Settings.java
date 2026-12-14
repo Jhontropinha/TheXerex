@@ -16,7 +16,7 @@ final class Settings {
     static final IntValue MAX_MINUTES = server.defineInRange("memeMaxMinutes", 25, 1, 240);
     static final DoubleValue RATE = server.comment("Higher values favor shorter waits within the configured range.")
             .defineInRange("memeFrequency", 1., .1, 5.);
-    private static final EnumMap<Cue, BooleanValue> events = new EnumMap<>(Cue.class);
+    static final EnumMap<Cue, BooleanValue> events = new EnumMap<>(Cue.class);
     static {
         server.push("events");
         for (Cue cue : Cue.values()) events.put(cue, server.define(cue.key(), true));

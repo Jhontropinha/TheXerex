@@ -28,7 +28,7 @@ public final class TheXerex {
     static final RegistryObject<SimpleParticleType> ASH = PARTICLES.register("ash", () -> new SimpleParticleType(false));
     static final RegistryObject<EntityType<Visitor>> GATO = visitor("el_gato", 0.72f, 1.75f);
     static final RegistryObject<EntityType<Visitor>> XEREX = visitor("xerex", 0.64f, 1.95f);
-    static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(id("whisper"), () -> "2", "2"::equals, "2"::equals);
+    static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(id("whisper"), () -> "3", "3"::equals, "3"::equals);
 
     // Keep the original registrations first for worlds created with V1.0.0.
     static {
@@ -71,6 +71,10 @@ public final class TheXerex {
                 })
                 .decoder(b -> new Recording.Start(b.readLong(), b.readBlockPos(), b.readInt(), b.readBoolean()))
                 .consumerMainThread((s, ctx) -> VoicePlayer.queue(s)).add();
+        CHANNEL.messageBuilder(Recording.Stop.class, 2, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((s,b) -> b.writeLong(s.tick()))
+                .decoder(b -> new Recording.Stop(b.readLong()))
+                .consumerMainThread((s, ctx) -> VoicePlayer.cancel(s.tick())).add();
         MinecraftForge.EVENT_BUS.register(new Haunting());
     }
 

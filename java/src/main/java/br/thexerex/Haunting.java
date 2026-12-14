@@ -32,6 +32,11 @@ public final class Haunting {
         event.getEntity().getPersistentData().remove(Recording.ACTIVE);
     }
 
+    @SubscribeEvent
+    public void died(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) p.getPersistentData().remove(Recording.ACTIVE);
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void mine(BlockEvent.BreakEvent e) {
         if (e.getPlayer() instanceof ServerPlayer p && !(p instanceof FakePlayer)

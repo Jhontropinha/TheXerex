@@ -14,6 +14,19 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 @Mod.EventBusSubscriber(modid = TheXerex.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientModels {
+    static final net.minecraft.client.KeyMapping MENU = new net.minecraft.client.KeyMapping(
+            "thexerex.menu.open", org.lwjgl.glfw.GLFW.GLFW_KEY_X, "key.categories.misc");
+
+    @SubscribeEvent
+    public static void keys(RegisterKeyMappingsEvent event) { event.register(MENU); }
+
+    @SubscribeEvent
+    public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
+        net.minecraftforge.fml.ModLoadingContext.get().registerExtensionPoint(
+                net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory.class,
+                () -> new net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory(HorrorScreen::new));
+    }
+
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(TheXerex.GATO.get(), Renderer::new);

@@ -26,6 +26,9 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
     private static final RawAnimation RUN = RawAnimation.begin().thenLoop("run");
     private static final RawAnimation CHASE = RawAnimation.begin().thenLoop("chase");
     private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private static final int[] HEIGHTS = {0, -1, 1, -2, 2, -3, 3};
+    private BlockPos lastGoal;
+    private int repathAt;
     private UUID witness;
     private long performingUntil;
     private Cue encounter;
@@ -96,7 +99,7 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
             BlockPos spot = window != null ? window : BlockPos.containing(p.position().add(direction.scale(distance)));
             if (!level.hasChunkAt(spot) || !level.getWorldBorder().isWithinBounds(spot)) continue;
             if (cue == SILHOUETTE && i < 16 && !nearTree(level, spot)) continue;
-            for (int dy : new int[]{0, -1, 1, -2, 2, -3, 3}) {
+            for (int dy : HEIGHTS) {
                 BlockPos feet = spot.above(dy);
                 if (!level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), net.minecraft.core.Direction.UP)
                         || !level.getFluidState(feet).isEmpty()) continue;
@@ -152,8 +155,9 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
             return;
         }
         getLookControl().setLookAt(p, 45, 40);
-        boolean visible = hasLineOfSight(p);
-        boolean watched = visible && p.getLookAngle().dot(getEyePosition().subtract(p.getEyePosition()).normalize()) > .93;
+        boolean facing = p.getLookAngle().dot(getEyePosition().subtract(p.getEyePosition()).normalize()) > .93;
+        boolean visible = (facing || distanceToSqr(p) < 5) && hasLineOfSight(p);
+        boolean watched = facing && visible;
         gaze = watched ? gaze + 5 : 0;
         if (encounter == WINDOW || encounter == SILHOUETTE) {
             if (level().getGameTime() >= performingUntil && (gaze >= 20 || distanceToSqr(p) < 9)) vanish();
@@ -179,6 +183,7 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
                 return;
             }
         }
+        if (!hostile) pursueUntil = 0;
         boolean chasing = tickCount < pursueUntil;
         setAggressive(chasing);
         setSprinting(chasing || day() <= 2 && dist > 100);
@@ -219,6 +224,9 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
 
     private void navigate(ServerPlayer p, double speed) {
         var nav = getNavigation();
+        if (!nav.isDone() && tickCount < repathAt && lastGoal != null && lastGoal.closerThan(p.blockPosition(), 2)) return;
+        lastGoal = p.blockPosition();
+        repathAt = tickCount + (isAggressive() ? 20 : 40);
         if (nav.moveTo(p, speed) && nav.getPath() != null && nav.getPath().canReach()) return;
         // Seek a flank when the route to the player's exact block is obstructed.
         Vec3 flank = p.position().add(Vec3.directionFromRotation(0, p.getYRot() + (random.nextBoolean() ? 90 : -90)).scale(3));

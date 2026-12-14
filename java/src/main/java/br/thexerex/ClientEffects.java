@@ -29,6 +29,7 @@ public final class ClientEffects {
         var mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
         Cue cue = signal.cue();
+        if (VoicePlayer.playing() && (cue.audio || cue == SILENCE || cue == DISCONNECT)) return;
         if ((cue == SCARE || cue == GLIMPSE) && !Settings.JUMPS.get()) return;
         if (cue.audio && Settings.VOLUME.get() > 0) {
             var sound = ForgeRegistries.SOUND_EVENTS.getValue(TheXerex.id(cue.key()));
@@ -65,14 +66,20 @@ public final class ClientEffects {
     }
 
     @SubscribeEvent
-    public static void leave(ClientPlayerNetworkEvent.LoggingOut event) {
-        VoicePlayer.clear();
+    public static void leave(ClientPlayerNetworkEvent.LoggingOut event) { reset(); }
+
+    static void reset() {
+        VoicePlayer.reset();
         silence = distortion = flicker = scare = glimpse = sign = disconnect = 0;
     }
 
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END || Minecraft.getInstance().isPaused()) return;
+        var mc = Minecraft.getInstance();
+        while (ClientModels.MENU.consumeClick()) {
+            if (mc.player != null && mc.screen == null) mc.setScreen(new HorrorScreen(null));
+        }
         if (silence > 0) silence--;
         if (distortion > 0) distortion--;
         if (flicker > 0) flicker--;
@@ -89,6 +96,7 @@ public final class ClientEffects {
 
     @SubscribeEvent
     public static void overlay(RenderGuiEvent.Post event) {
+        if (flicker + distortion + disconnect + scare + glimpse == 0 && !VoicePlayer.playing()) return;
         var g = event.getGuiGraphics();
         var mc = Minecraft.getInstance();
         int w = g.guiWidth(), h = g.guiHeight();

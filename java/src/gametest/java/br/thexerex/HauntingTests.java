@@ -78,6 +78,23 @@ public class HauntingTests {
     }
 
     @GameTest(template = "room")
+    public static void networkClock(GameTestHelper h) {
+        h.assertTrue(Recording.latencyTicks(0) == 0 && Recording.latencyTicks(-10) == 0, "invalid ping");
+        h.assertTrue(Recording.latencyTicks(400) == 4 && Recording.latencyTicks(4000) == 15, "ping cap");
+        h.assertTrue(Recording.timely(1012, 1000) && !Recording.timely(1013, 1000), "late start");
+        h.assertTrue(Recording.timely(970, 1000) && !Recording.timely(0, 1000), "wrong clock");
+        var player = h.makeMockSurvivalPlayer();
+        Progress.data(player).putInt("voiceAge", 730);
+        Progress.data(player).putInt("voiceWait", 93);
+        var copy = h.makeMockSurvivalPlayer();
+        copy.load(player.saveWithoutId(new CompoundTag()));
+        var data = Progress.data(copy);
+        h.assertTrue(!Recording.ready(data, 10, 25) && data.getInt("voiceWait") == 93, "reconnect");
+        h.assertTrue(Recording.ready(data, 5, 12), "changed upper bound");
+        h.succeed();
+    }
+
+    @GameTest(template = "room")
     public static void recordingTimeline(GameTestHelper h) {
         int end = 0;
         for (var line : VoiceTrack.LINES) {
