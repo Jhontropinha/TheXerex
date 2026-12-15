@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "item": "thexerex:record_028"
+    },
+    "title": {
+      "translate": "thexerex.badge.5"
+    },
+    "description": {
+      "translate": "thexerex.goal.5"
+    },
+    "announce_to_chat": false,
+    "show_toast": false,
+    "frame": "challenge"
+  },
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "thexerex:file"
+}

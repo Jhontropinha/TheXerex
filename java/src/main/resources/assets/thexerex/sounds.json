@@ -226,5 +226,41 @@
     "sounds": [
       "thexerex:rift"
     ]
+  },
+  "case_cabin": {
+    "subtitle": "subtitles.thexerex.case_cabin",
+    "sounds": [
+      "thexerex:case_cabin"
+    ]
+  },
+  "case_observer": {
+    "subtitle": "subtitles.thexerex.case_observer",
+    "sounds": [
+      "thexerex:case_observer"
+    ]
+  },
+  "case_facility": {
+    "subtitle": "subtitles.thexerex.case_facility",
+    "sounds": [
+      "thexerex:case_facility"
+    ]
+  },
+  "case_laboratory": {
+    "subtitle": "subtitles.thexerex.case_laboratory",
+    "sounds": [
+      "thexerex:case_laboratory"
+    ]
+  },
+  "case_paper": {
+    "subtitle": "subtitles.thexerex.case_paper",
+    "sounds": [
+      "thexerex:case_paper"
+    ]
+  },
+  "case_lock": {
+    "subtitle": "subtitles.thexerex.case_lock",
+    "sounds": [
+      "thexerex:case_lock"
+    ]
   }
 }

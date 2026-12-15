@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "item": "thexerex:detector"
+    },
+    "title": {
+      "translate": "thexerex.badge.1"
+    },
+    "description": {
+      "translate": "thexerex.goal.1"
+    },
+    "announce_to_chat": false,
+    "show_toast": false,
+    "frame": "task"
+  },
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "thexerex:contact"
+}

@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "item": "thexerex:fragment"
+    },
+    "title": {
+      "translate": "thexerex.badge.0"
+    },
+    "description": {
+      "translate": "thexerex.goal.0"
+    },
+    "announce_to_chat": false,
+    "show_toast": false,
+    "frame": "task",
+    "background": "minecraft:textures/block/deepslate_tiles.png"
+  },
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
