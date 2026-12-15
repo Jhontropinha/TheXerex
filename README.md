@@ -1,9 +1,9 @@
 ![The Xerex — 28 GB, 05 dias](cover.png)
 
-# The Xerex · V1.1.0 | Cross-Platform Update
+# The Xerex · V1.2.0 | Psychological Horror Update
 
 [![Build](https://github.com/Jhontropinha/TheXerex/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Jhontropinha/TheXerex/actions/workflows/build.yml)
-![Version](https://img.shields.io/badge/version-1.1.0-9d3335)
+![Version](https://img.shields.io/badge/version-1.2.0-9d3335)
 ![Java](https://img.shields.io/badge/Java-17-c78343)
 ![Forge](https://img.shields.io/badge/Forge-47.3.0-43536c)
 ![Bedrock](https://img.shields.io/badge/Bedrock-1.21.130%2B-467448)
@@ -22,19 +22,31 @@ Um terror psicológico inspirado no meme brasileiro do ShareX. Cada jogador tem 
 | 4 | El Gato se transforma. Interferências e encontros hostis se tornam possíveis. |
 | 5 em diante | Perseguições, sustos e aparições mais intensas. Tente interromper a linha de visão. |
 
-**Pré-lançamento.** O cliente Forge e os GameTests foram executados no Linux. Os servidores dedicados Bedrock 1.21.130.3 e 1.26.70.3 carregaram o comportamento e reconheceram as três entidades. A cena foi exercitada no servidor com ouvinte simulado. A importação pelo cliente Bedrock, a renderização, os formulários, o som nos dispositivos e partidas com vários jogadores ainda precisam de validação.
+## O que mudou na V1.2.0
+
+| Craude | Craude corrompido · Corrupted Craude |
+| --- | --- |
+| ![Craude no caminho da floresta](media/craude.png) | ![Craude corrompido durante a noite](media/craude_corrompido.png) |
+
+Capturas do cliente Forge em um mundo de teste. O corpo laranja, os dois braços e as quatro pernas de Craude agora têm profundidade e movimentos independentes. As 12 animações incluem curiosidade, pequenos saltos, respostas a El Gato, medo e desaparecimento. Nos últimos estágios, o mesmo visitante pode retornar com as cores escurecidas, os olhos alterados e reações diferentes. Na Bedrock, o identificador histórico `thexerex:message` alterna entre personagem e placa. Na Java, o evento narrativo `thexerex:craude` também identifica a forma física.
+
+O lugar que você visita toda madrugada pode deixar de ser seguro. As entidades levam em conta seus trajetos, abrigos, locais de mineração, exposição à escuridão, combates, fugas e outros jogadores. A memória mantém até oito pontos de interesse por pessoa na dimensão atual e perde detalhes antigos. Fica nos dados do mundo. Xerex pode observar de um telhado, esperar atrás de obstáculos, parar quando você olha e voltar depois de perder o interesse aparente.
+
+Ao longo dos cinco estágios, períodos de calma alternam com passos que acompanham você, batidas de lados diferentes, silhuetas, sombras, vozes sem origem e manifestações durante tempestades. Há sustos sonoros, aparições periféricas e imagens próprias dos três personagens. Com as opções padrão, o sorteio dos eventos mais raros usa esperas de 75 a 225 minutos ativos, além das condições do encontro. A lua partida, a vigília de Craude e o encontro dos três podem levar horas para acontecer.
+
+**Testes e limites.** O cliente Forge e os GameTests foram executados no Linux. Os servidores dedicados Bedrock 1.21.130.3 e 1.26.70.3 carregaram o comportamento e reconheceram as três entidades. A cena foi exercitada no servidor com ouvinte simulado. A importação pelo cliente Bedrock, a renderização, os formulários, o som nos dispositivos e partidas com vários jogadores ainda precisam de validação.
 
 ## Java Edition
 
 1. Use **Minecraft Java 1.20.1**, Java 17 e [Forge 47.3.0](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.20.1.html).
-2. Baixe [GeckoLib 4.8.6 para Forge 1.20.1](https://modrinth.com/mod/geckolib/version/l8N3pwg6) e `TheXerex-Java-1.1.0.jar`. Se escolheu o ZIP, extraia o JAR.
-3. Coloque os dois JARs na pasta `mods` da instância e inicie o perfil Forge. Ao atualizar, retire o JAR anterior. O progresso da V1.0.1 é preservado. O protocolo de rede mudou, então atualize servidor e clientes juntos.
+2. Baixe [GeckoLib 4.8.6 para Forge 1.20.1](https://modrinth.com/mod/geckolib/version/l8N3pwg6) e `TheXerex-Java-1.2.0.jar`. Se escolheu o ZIP, extraia o JAR.
+3. Coloque os dois JARs na pasta `mods` da instância e inicie o perfil Forge. Ao atualizar, retire o JAR anterior. Os dados de progresso das versões anteriores são preservados. O protocolo de rede mudou, então atualize servidor e clientes juntos.
 
 Pressione **X** no mundo ou abra **Mods → The Xerex → Config**. A tecla pode ser redefinida. Use as setas para mudar de página e **Restaurar página** para voltar aos padrões. Em servidores remotos, o menu mostra apenas os efeitos locais. No servidor dedicado, edite `config/thexerex-common.toml` com o servidor parado.
 
 ## Bedrock Edition
 
-1. Use **Bedrock 1.21.130 ou mais recente** com suporte à Script API estável. Baixe `TheXerex-Bedrock-1.1.0.mcaddon` e abra o arquivo com o Minecraft. Aguarde a importação dos dois pacotes.
+1. Use **Bedrock 1.21.130 ou mais recente** com suporte à Script API estável. Baixe `TheXerex-Bedrock-1.2.0.mcaddon` e abra o arquivo com o Minecraft. Aguarde a importação dos dois pacotes.
 2. Nas configurações do mundo, ative **The Xerex • Behavior** e confirme **The Xerex • Resources** em Pacotes de Recursos. Inicie o mundo. Os pacotes usam `@minecraft/server` 2.4.0 e `@minecraft/server-ui` 2.0.0, sem exigir experimentos.
 3. Para configurar, **agache-se com uma bússola na mão e interaja com um bloco**. Cada jogador ajusta os próprios efeitos. Operadores também configuram o mundo e os eventos. Marque a opção de restauração e envie o formulário para redefinir a página.
 
@@ -43,6 +55,8 @@ Em servidor dedicado compatível, extraia os dois arquivos MCPACK do MCADDON e d
 **Plataformas previstas** incluem Windows, Android, iOS e iPadOS. Realms depende do suporte aos pacotes e às APIs do mundo. Xbox, PlayStation e Nintendo Switch dependem do acesso oficial a um mundo, servidor ou Realm compatível que distribua os recursos. A instalação direta em consoles não é garantida. Essas plataformas e o desempenho móvel ainda não foram testados. As duas edições têm mundos, servidores e instalações separados.
 
 ## Áudio e acessibilidade
+
+Os 18 trechos isolados usam os marcadores da gravação original e têm uma espera própria de dois a cinco minutos. A reprodução completa tem prioridade. Os trechos só entram quando sorteados, sem reiniciar a espera da conversa.
 
 A conversa de 62,38 segundos começa a surgir no segundo dia. O intervalo padrão é de 10 a 25 minutos ativos por jogador, excluindo sono e reprodução. Perto do fim da espera, o ambiente pode antecipar a cena dentro dos limites escolhidos. A pausa antes de “Xerex é um vírus” pode terminar com uma aparição.
 
@@ -56,11 +70,27 @@ A conversa de 62,38 segundos começa a surgir no segundo dia. O intervalo padrã
 Há sons repentinos, distorções e sustos. **Flashes e luz intensa vêm desligados.** Desative também sustos, distorções e iluminação para reduzir estímulos. A dificuldade Pacífico e o modo Criativo impedem ataques. Selecione Português (Brasil) ou English (US) no Minecraft.
 
 - **Pessoal** · Volume geral, sustos, distorções, luzes e controles da gravação. Na Java, estão em `config/thexerex-client.toml`. Use `memeEnabled`, `memeVolume`, `memeSpatial`, `memeEntitySync`, `memeSubtitles` e `memeVisualEffects`.
-- **Mundo** · Intensidade, frequência de aparições, dificuldade, progressão, chance de susto e 21 eventos individuais. `memeEnabled` controla o evento no servidor. `memeMinMinutes` e `memeMaxMinutes` aceitam 1 a 240. `memeFrequency` acima de 1 favorece esperas curtas e abaixo de 1 favorece as longas.
+- **Mundo** · Intensidade, frequência de aparições, dificuldade, progressão, chance de susto e 40 controles de eventos. `memeEnabled` controla o evento no servidor. `memeMinMinutes` e `memeMaxMinutes` aceitam 1 a 240. `memeFrequency` acima de 1 favorece esperas curtas e abaixo de 1 favorece as longas.
+
+### Novos controles
+
+| Opção | Efeito |
+| --- | --- |
+| `adaptiveAI` | Ativa as decisões por hábitos e a memória de locais. |
+| `companion` e `corruption` | Controlam a presença física e a corrupção de Craude. As mensagens continuam disponíveis. |
+| `tension`, `pursuit`, `rareRate` | Ajustam a seleção dos novos eventos, a frequência das perseguições e a espera entre eventos raros. Use 1 como referência e 0 em `rareRate` para desativar os raros. |
+| `clips` e `listenClips` | Permitem as falas isoladas no mundo e a reprodução para o ouvinte, respectivamente. |
+| `atmosphere` e `scareChance` | Ajustam os efeitos locais e a chance de susto definida pelo servidor. |
+
+Ao atualizar o add-on, importe a versão nova e verifique se os dois pacotes ativos exibem **1.2.0**. Os UUIDs originais foram preservados.
 
 ## English
 
 A five-day psychological horror story inspired by a Brazilian ShareX meme. Talk to El Gato on day one. Unsettling questions and recorded voices follow on day two. Craude leaves warnings as Xerex begins watching on day three. El Gato changes on day four. From day five, expect chases and sudden scares. Darkness, mining, isolation and exploration influence encounters. Progress is saved per player. Offline time does not count. Storage and disconnect warnings are fictional.
+
+**Psychological Horror Update** · Craude has an articulated orange body, four legs, two arms, a corrupted variant and twelve animations. He reacts to El Gato’s questions and can warn you about Xerex. The screenshots above were taken in the Forge client. Bedrock reuses the original message identifier for both the visitor and the temporary board.
+
+The local behavior model keeps up to eight frequently visited spots in the current dimension. Mining, shelters, darkness, fighting and fleeing can change how Xerex stalks you. Quiet stretches can end with rooftop watchers, moving footsteps, cross-room knocks, storms or peripheral scares. Rare encounters such as the broken moon, the vigil and all three characters appearing together have a default 75–225 active minute timer and additional scene conditions.
 
 **Java installation** · Use Minecraft 1.20.1, Java 17, [Forge 47.3.0](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.20.1.html) and [GeckoLib 4.8.6](https://modrinth.com/mod/geckolib/version/l8N3pwg6). Extract the mod JAR if using the ZIP. Place it and GeckoLib in `mods` on every client and the server. Remove the old mod JAR. The new network protocol requires matching versions. Existing Java progress carries over. Press **X** or open **Mods → The Xerex → Config**. Remote players only see personal options. Dedicated server owners can edit `config/thexerex-common.toml` while stopped.
 
@@ -70,7 +100,9 @@ A five-day psychological horror story inspired by a Brazilian ShareX meme. Talk 
 
 Adjust volume, spatial audio, subtitles, animation sync, jumpscares, lighting and distortions locally. Flashes and intense light are off by default. Peaceful and Creative prevent attacks. World settings include progression, difficulty, individual events and voice timing. Frequency above 1 favors shorter waits within the configured range.
 
-**Pre-release testing** · Linux Forge client and GameTests, plus dedicated Bedrock servers 1.21.130.3 and 1.26.70.3 with a simulated listener. Bedrock client import, visuals, audio, forms, multiplayer sessions and mobile performance remain unverified. Targets include Windows, Android, iOS and iPadOS. Realms requires support for the packs and stable APIs. Xbox, PlayStation and Nintendo Switch access depends on officially supported worlds, servers or Realms. Direct console installation is not guaranteed.
+**New settings** · Operators can adjust adaptive memory, Craude’s visits and corruption, psychological tension, pursuit frequency, scare chance, rare events and isolated lines. The 18 excerpts share the original timing markers. They have a separate 2–5 minute cooldown and leave the full recording timer intact. Listeners can turn off clips and adjust atmospheric effects. When upgrading Bedrock, verify both active packs show 1.2.0. Their UUIDs are unchanged.
+
+**Testing and limits** · Linux Forge client and GameTests, plus dedicated Bedrock servers 1.21.130.3 and 1.26.70.3 with a simulated listener. Bedrock client import, visuals, audio, forms, multiplayer sessions and mobile performance remain unverified. Targets include Windows, Android, iOS and iPadOS. Realms requires support for the packs and stable APIs. Xbox, PlayStation and Nintendo Switch access depends on officially supported worlds, servers or Realms. Direct console installation is not guaranteed.
 
 ## Build
 
@@ -98,8 +130,8 @@ The Bedrock build reads shared Blockbench assets, animations, textures, audio, v
 
 ## Créditos · Credits
 
-Criação de fãs de Jhontropinha, inspirada no meme de El Gato, Craude e Xerex e na progressão de terror de Verity. Modelos, ilustrações dos personagens, animações, texturas e efeitos sonoros originais do projeto. A gravação do meme foi fornecida pelo responsável pelo projeto, que confirmou autorização para redistribuição pública nas edições Java e Bedrock. Forge, GeckoLib, Gradle e Minecraft Script API. A capa usa DejaVu Sans.
+Criação de fãs de Jhontropinha, inspirada no meme de El Gato, Craude e Xerex e na progressão de terror de Verity. A nova aparência de Craude é uma homenagem não oficial ao mascote do Claude, da Anthropic. O responsável pelo projeto forneceu a referência visual e confirmou autorização para adaptar e distribuir o modelo original e sua variante corrompida nas duas edições. A modelagem, as animações, as texturas e os efeitos ambientais foram produzidos para o projeto. A gravação do meme foi fornecida pelo responsável pelo projeto, que confirmou autorização para redistribuição pública nas edições Java e Bedrock. Forge, GeckoLib, Gradle e Minecraft Script API. A capa usa DejaVu Sans.
 
-Independent fan project by Jhontropinha, inspired by the Brazilian meme and Verity’s progression. The project owner supplied the recording and confirmed public redistribution rights for both editions. Cover typography uses DejaVu Sans.
+Independent fan project by Jhontropinha, inspired by the Brazilian meme and Verity’s progression. The project owner supplied the recording and confirmed public redistribution rights for both editions. Craude’s appearance is an unofficial tribute to Anthropic’s Claude mascot. The project owner supplied the reference and confirmed permission for the 3D adaptation and distribution of both the normal and corrupted forms. Cover typography uses DejaVu Sans.
 
-Sem associação oficial ou endosso de El Gato, ShareX, Mojang, Microsoft, Minecraft ou dos desenvolvedores de Verity. No official affiliation or endorsement by any of these parties.
+Sem associação oficial ou endosso da Anthropic, de El Gato, ShareX, Mojang, Microsoft, Minecraft ou dos desenvolvedores de Verity. No official affiliation or endorsement by any of these parties.

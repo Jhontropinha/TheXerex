@@ -50,5 +50,13 @@ jobs:
             unzip -tq pack.zip
             unzip -p pack.zip manifest.json | jq -e --arg version "${TAG#v}" '(.header.version | join(".")) == $version'
           done
+          for sound in el_gato el_gato_3d el_gato_cave; do
+            unzip -p "$jar" "assets/thexerex/sounds/$sound.ogg" > java.ogg
+            unzip -p pack.zip "sounds/thexerex/$sound.ogg" | cmp - java.ogg
+          done
+          for model in craude craude_lost; do
+            unzip -p "$jar" "assets/thexerex/geo/$model.geo.json" > java.geo.json
+            unzip -p pack.zip "models/entity/$model.geo.json" | cmp - java.geo.json
+          done
           sha256sum "$jar" "$zip" "$addon"
           gh release upload "$TAG" "$jar" "$zip" "$addon"
