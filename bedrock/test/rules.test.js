@@ -54,3 +54,37 @@ test('only declared fields, bounded and quantized form responses, low stimulus d
     assert.equal(sanitize('world',{daySpeed:1.100002}).daySpeed,1.1);
     assert.equal(defaults.client.flashes || defaults.client.intenseLighting,false);
 });
+
+import { remember, familiar, rareDelay, rare } from '../build/behavior_pack/scripts/rules.js';
+
+test('bounded route sampling, saved visits and separation of dimensions', () => {
+    const s=initial(), origin={x:0,y:61,z:0};
+    for (let i=0;i<12000;i++) remember(s,{...origin,x:i*8},'overworld',false,true,true);
+    assert.equal(s.places.length,8);
+    assert.equal(s.nights,20);
+    for (let i=0;i<11;i++) remember(s,origin,'overworld',true,false,false);
+    const saved=JSON.parse(JSON.stringify(s));
+    assert.equal(familiar(saved,{...origin,z:10},false).x,0);
+    assert.equal(familiar(saved,origin,false),undefined);
+    assert.ok(JSON.stringify(s).length<2048);
+    remember(s,origin,'nether',false,false,false);
+    assert.equal(s.places.length,1);
+});
+
+test('rare encounters require eligible stage, context, switches and play time', () => {
+    const s=initial(), config={...cfg,...defaults.mind}, outside={night:true,sky:true,covered:false,present:false};
+    assert.equal(rareDelay(1,0),4500);
+    assert.equal(rareDelay(1,1),13500);
+    assert.equal(rareDelay(4,0),1200);
+    s.rareWait=1;
+    assert.equal(rare(s,5,config,events,outside,.5),undefined);
+    s.rareWait=0;
+    assert.equal(rare(s,2,config,events,outside,.5),undefined);
+    assert.equal(rare(s,5,{...config,rareRate:0},events,outside,.5),undefined);
+    assert.equal(rare(s,5,config,events,outside,0),'moon');
+    s.lastRare='moon';
+    assert.equal(rare(s,5,config,events,outside,0),'empty');
+    assert.equal(rare(s,5,config,events,{...outside,present:true},0),'vanish');
+    assert.equal(rare(s,5,config,events,outside,.99),'triad');
+    assert.equal(rare(s,5,config,{...events,cat:false},outside,.99),'vigil');
+});

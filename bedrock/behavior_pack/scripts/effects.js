@@ -1,4 +1,4 @@
-import { ahead, appear, fixture, offset, property } from './visitors.js';
+import { ahead, appear, fixture, offset, property, companion, observe, dismiss, distance } from './visitors.js';
 import { lines, mouth } from './timeline.js';
 
 const revealTime = lines.find(l => l.key === 'virus').start;
@@ -11,9 +11,9 @@ function sound(s, key, location, level = 1) {
 
 /** @param {import('./types.js').Scene} s */
 function fade(s, red, duration) {
-    if (!s.local.lightingEffects) return;
+    if (!s.local.lightingEffects || !s.local.atmosphere) return;
     s.p.camera.fade({
-        fadeColor:{red:s.local.intenseLighting ? red : red*.25,green:0,blue:0},
+        fadeColor:{red:s.local.atmosphere*(s.local.intenseLighting ? red : red*.25),green:0,blue:0},
         fadeTime:{fadeInTime:s.local.flashes ? .1 : .65,holdTime:duration,fadeOutTime:.8}
     });
 }
@@ -21,9 +21,17 @@ function fade(s, red, duration) {
 /** @param {import('./types.js').Scene} s */
 export function scare(s) {
     if (!s.events.scare || !s.local.jumpscares || s.voice) return;
-    s.p.spawnParticle('thexerex:face',offset(s.p.getHeadLocation(),s.p.getViewDirection(),.8));
-    sound(s,'scare',s.p.location);
-    if (s.local.flashes) fade(s,.65,.1);
+    const source=s.friend?.isValid && s.lost ? s.friend : s.actor;
+    const cat=source?.typeId==='thexerex:el_gato' || (!source && s.miningUntil<=0);
+    const key=source?.typeId==='thexerex:message' ? 'craude_shock' : cat ? 'cat_shock' : 'scare';
+    const far=!source?.isValid || distance(s.p.location,source.location)>9;
+    const subtle=s.day<5 || s.state.flight>4 || far || s.cfg.intensity<.7;
+    const look=s.p.getViewDirection();
+    const point=offset(s.p.getHeadLocation(),look,subtle ? 1.35 : .8);
+    if (subtle) { point.x+=look.z*.91; point.z-=look.x*.91; }
+    if (!far || Math.random()<.65) s.p.spawnParticle('thexerex:'+(key==='scare'?'face':key),point);
+    sound(s,key,far ? ahead(s.p,-2) : source.location,subtle ? .65 : 1);
+    if (!subtle && s.local.flashes) fade(s,.65,.1);
 }
 
 /** @param {import('./types.js').Scene} s */
@@ -31,6 +39,40 @@ export function manifest(s, key, tick) {
     const {p, state, local} = s;
     const behind = ahead(p,-2);
     switch (key) {
+        case 'whisper': case 'empty': fragment(s,tick,key==='empty'); break;
+        case 'home': case 'vigil': return companion(s,tick,key);
+        case 'lull': break;
+        case 'shock': scare(s); break;
+        case 'triad':
+            dismiss(s);
+            appear(s,'cat',tick,true);
+            companion(s,tick,'triad');
+            observe(s,tick);
+            return true;
+        case 'vanish': dismiss(s); sound(s,'rift',behind,local.atmosphere); break;
+        case 'trail': case 'cross':
+            s.echo=key;
+            s.echoCount=key==='trail'?4:3;
+            s.echoAt=tick;
+            break;
+        case 'moon':
+            if (local.lightingEffects && local.atmosphere) {
+                const moon=ahead(p,14);
+                moon.y+=10;
+                if (p.dimension.isChunkLoaded(moon)) p.spawnParticle('thexerex:moon',moon);
+            }
+            break;
+        case 'shadow':
+            if (local.distortions && local.atmosphere) {
+                const at=ahead(p,4);
+                at.y+=1.4;
+                p.spawnParticle('thexerex:shadow',at);
+            }
+            break;
+        case 'blackout': case 'storm': case 'cavern':
+            sound(s,key,behind,local.atmosphere);
+            if (key!=='cavern') fade(s,.12,.2);
+            break;
         case 'knock': {
             const at = fixture(p,false);
             if (at) sound(s,'knock',at);
@@ -38,6 +80,7 @@ export function manifest(s, key, tick) {
             break;
         }
         case 'craude':
+            if (Math.random()<.5) companion(s,tick);
             p.sendMessage({translate:'thexerex.craude.'+state.line});
             state.line = state.line === 3 ? 1+Math.floor(Math.random()*3) : state.line+1;
             sound(s,'craude',behind);
@@ -73,52 +116,71 @@ export function manifest(s, key, tick) {
 }
 
 /** @param {import('./types.js').Scene} s */
-export function beginVoice(s,tick,cave) {
+export function beginVoice(s,tick,cave,clip=undefined,empty=false) {
     if (s.voice || !s.cfg.memeEnabled || !s.audio.memeEnabled) return;
-    if (!s.actor?.isValid && s.audio.memeEntitySync && Math.random() < .5) appear(s,'cat',tick,true);
+    s.echo=undefined;
+    if (!clip && s.audio.memeEntitySync) {
+        if (!s.actor?.isValid && Math.random()<.5) appear(s,'cat',tick,true);
+        if (s.cfg.companion && Math.random()<.66) companion(s,tick);
+    }
     const spatial = s.audio.memeSpatial;
-    const key = !spatial ? 'el_gato' : cave ? 'el_gato_cave' : 'el_gato_3d';
-    const origin = s.actor?.isValid ? s.actor.getHeadLocation() : ahead(s.p,-3);
-    s.voice = {start:tick,key,reveal:s.day >= 3 && Math.random() < .5, line:undefined};
-    s.state.voiceAge = 0;
-    s.state.voiceWait = null;
+    const key = clip ? 'clip_'+clip.key : !spatial ? 'el_gato' : cave ? 'el_gato_cave' : 'el_gato_3d';
+    const speaker=clip && !clip.gato ? s.friend : s.actor;
+    const origin = !empty && speaker?.isValid ? speaker.getHeadLocation() : ahead(s.p,-3);
+    s.voice = {start:tick,key,reveal:!clip && s.day >= 3 && Math.random() < .5, line:undefined,
+        length:clip ? clip.end-clip.start : 62380, offset:clip?.start ?? 0};
+    if (!clip) {
+        s.state.voiceAge = 0;
+        s.state.voiceWait = null;
+    }
+    s.state.fragmentWait=120+Math.floor(Math.random()*180);
     s.state.wait = Math.max(12,s.state.wait);
-    if (s.actor?.isValid) s.expires = tick+1290;
+    const keep=tick+Math.ceil(s.voice.length/50)+42;
+    if (s.actor?.isValid) s.expires=Math.max(s.expires||0,keep);
+    if (s.friend?.isValid) s.until=Math.max(s.until||0,keep);
     sound(s,key,spatial ? origin : undefined,s.audio.memeVolume);
 }
 
 /** @param {import('./types.js').Scene} s */
 export function endVoice(s, stop) {
     if (!s.voice) return;
-    const {key,line} = s.voice;
+    const {key,caption} = s.voice;
     s.voice = undefined;
     if (stop && s.p.isValid) {
         // Script API 2.4 has no individual SoundInstance. Only target this listener and our sound.
         try { s.p.runCommand('stopsound @s thexerex.' + key); } catch { /* command disabled by host */ }
     }
-    if (line && s.p.isValid) s.p.onScreenDisplay.setActionBar('');
+    if (caption && s.p.isValid) s.p.onScreenDisplay.setActionBar('');
     property(s.actor,'mouth',0);
     property(s.actor,'accent',0);
+    property(s.friend,'accent',0);
 }
 
 /** @param {import('./types.js').Scene} s */
 export function voiceTick(s,tick) {
     const v = s.voice;
-    const ms = (tick-v.start)*50;
+    const elapsed = (tick-v.start)*50;
+    const ms = elapsed+v.offset;
+    if (v.key.startsWith('clip_') && (!s.cfg.clips || !s.audio.listenClips)) return endVoice(s,true);
     if (!s.audio.memeEnabled || !s.cfg.memeEnabled) return endVoice(s,true);
-    if (ms >= 62380) return endVoice(s,false);
+    if (elapsed >= v.length) return endVoice(s,false);
     const line = lines.find(l => ms >= l.start && ms < l.end);
+    v.line=s.audio.memeEntitySync ? line : undefined;
     const caption = s.audio.memeSubtitles ? line : undefined;
-    if (v.line !== caption || (caption && tick-v.captionTick >= 30)) {
+    if (v.caption !== caption || (caption && tick-v.captionTick >= 30)) {
         s.p.onScreenDisplay.setActionBar(caption ? {translate:'thexerex.voice.' + caption.key} : '');
-        v.line = caption;
+        v.caption = caption;
         v.captionTick = tick;
     }
     const peak = line?.gato && Math.abs(ms-line.peak) < 130;
     if (v.reveal && ms >= revealTime) {
         v.reveal = false;
         if (s.audio.memeVisualEffects && s.local.distortions) fade(s,.25,.15);
-        if (s.events.watcher && (!s.actor?.isValid || s.actor.typeId !== 'thexerex:el_gato')) appear(s,'watcher',tick,true);
+        observe(s,tick);
+    }
+    if (s.friend?.isValid) {
+        const power=mouth[Math.floor(ms/100)] || 0;
+        property(s.friend,'accent',v.line ? (s.lost ? 10-Math.floor(power/2) : peak?10:Math.floor(power/2)) : 0);
     }
     if (s.actor?.isValid) {
         const speaking = s.audio.memeEntitySync && line?.gato;
@@ -126,4 +188,29 @@ export function voiceTick(s,tick) {
         property(s.actor,'mouth',s.actor.typeId === 'thexerex:el_gato' ? level : 0);
         property(s.actor,'accent',speaking && peak ? 10 : Math.floor(level/3));
     }
+}
+
+/** @param {import('./types.js').Scene} s */
+export function echoTick(s,tick) {
+    if (s.voice || !s.events[s.echo]) { s.echo=undefined; return; }
+    if (tick<s.echoAt) return;
+    const trail=s.echo==='trail', look=s.p.getViewDirection();
+    const at=trail ? ahead(s.p,-2) : offset(s.p.getHeadLocation(),{x:look.z,y:0,z:-look.x},s.echoCount%2 ? -4:4);
+    sound(s,trail?'steps':'knock',at,s.local.atmosphere);
+    s.echoAt=tick+(trail?23:28);
+    if (--s.echoCount<=0) s.echo=undefined;
+}
+
+/** @param {import('./types.js').Scene} s */
+export function fragment(s,tick,empty=false) {
+    if (s.voice || !s.cfg.clips || !s.audio.listenClips || !s.cfg.memeEnabled || !s.audio.memeEnabled ||
+        s.state.fragmentWait>0 || s.state.voiceWait!==null && s.state.voiceWait<=36) return;
+    if (empty && (s.actor?.isValid || s.friend?.isValid || s.watcher?.isValid)) return;
+    const cat=s.actor?.typeId==='thexerex:el_gato', friend=s.friend?.isValid;
+    const pool=lines.filter(l=>l.key!==s.state.lastClip && (s.day>=4 || l.start<30000) &&
+        ((!cat && !friend) || (l.gato ? cat : friend)));
+    const clip=pool[Math.floor(Math.random()*pool.length)];
+    if (!clip) return;
+    s.state.lastClip=clip.key;
+    beginVoice(s,tick,false,clip,empty);
 }

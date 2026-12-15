@@ -1,3 +1,5 @@
+import { familiar } from './rules.js';
+
 export function offset(o, v, n) {
     return {x:o.x+v.x*n, y:o.y+v.y*n, z:o.z+v.z*n};
 }
@@ -17,7 +19,7 @@ export function property(entity, key, value) {
 /** @param {import('@minecraft/server').Dimension} dim */
 function block(dim, at) {
     if (at.y < dim.heightRange.min || at.y >= dim.heightRange.max) return;
-    return dim.getBlock(at);
+    return dim.isChunkLoaded(at) ? dim.getBlock(at) : undefined;
 }
 
 function floor(dim, at) {
@@ -49,21 +51,43 @@ export function fixture(p, window) {
 /** @param {import('@minecraft/server').Player} p */
 function spot(p, cue, day) {
     if (cue === 'window') return fixture(p,true);
+    if (cue === 'door') {
+        const at=fixture(p,false);
+        if (!at) return;
+        const dx=at.x+.5-p.location.x, dz=at.z+.5-p.location.z;
+        const mag=Math.max(.1,Math.hypot(dx,dz));
+        return floor(p.dimension,{x:at.x+.5+dx/mag,y:p.location.y,z:at.z+.5+dz/mag});
+    }
     if (cue === 'sign') return floor(p.dimension,ahead(p,2));
     const yaw = p.getRotation().y * Math.PI / 180;
     for (let i=0; i<8; i++) {
         const angle = yaw + (i < 4 ? (day >= 4 || cue === 'mine' ? Math.PI : 0) : Math.PI) +
             (Math.random()-.5)*(i < 4 ? 1.4 : 5);
         const n = (cue === 'silhouette' ? 13 : 4) + Math.random()*5;
-        const pos = floor(p.dimension,offset(p.location,{x:-Math.sin(angle),y:0,z:Math.cos(angle)},n));
+        const candidate=offset(p.location,{x:-Math.sin(angle),y:0,z:Math.cos(angle)},n);
+        if (cue==='roof') {
+            for (let y=3;y<=12;y++) {
+                const above={...candidate,y:Math.floor(candidate.y)+y};
+                const id=block(p.dimension,above)?.typeId;
+                if (id && /planks|stairs|slab|bricks|cobblestone/.test(id)) {
+                    const top=floor(p.dimension,{...above,y:above.y+1});
+                    if (top && top.y>above.y) return top;
+                }
+            }
+            continue;
+        }
+        const pos=floor(p.dimension,candidate);
+        if (pos && cue==='home' && p.dimension.getSkyLightLevel(pos)>10) continue;
+        if (pos && cue==='grove' && !p.dimension.getBiome(pos).id.includes('forest')) continue;
         if (pos) return pos;
     }
 }
 
 /** @param {import('./types.js').Scene} s */
 export function dismiss(s) {
-    if (s.actor?.isValid) s.actor.remove();
-    s.actor = undefined;
+    for (const a of [s.actor,s.friend,s.watcher,s.board]) if (a?.isValid) a.remove();
+    s.actor=s.friend=s.watcher=s.board=undefined;
+    s.echo=undefined;
 }
 
 /** @param {import('./types.js').Scene} s */
@@ -77,22 +101,29 @@ export function speak(s) {
 /** @param {import('./types.js').Scene} s */
 export function appear(s, cue, tick, quiet = false) {
     if (!s.events[cue] || (cue !== 'sign' && !s.cfg.appearanceFrequency)) return false;
-    const pos = spot(s.p,cue,s.day);
+    const remembered = s.cfg.adaptiveAI && s.p.dimension.id===s.state.region && ['watcher','mine','hunt'].includes(cue)
+        ? familiar(s.state,s.p.location,cue==='mine') : undefined;
+    const pos=(remembered && floor(s.p.dimension,remembered)) || spot(s.p,cue,s.day);
     if (!pos) return false;
     if (cue === 'sign') {
-        const board = s.p.dimension.spawnEntity('thexerex:message',pos);
+        if (s.board?.isValid) s.board.remove();
+        const board = s.board = s.p.dimension.spawnEntity('thexerex:message',pos);
+        board.triggerEvent('thexerex:board');
         board.nameTag = '§8— §4Craude §8—';
         board.lookAt(s.p.getHeadLocation());
         s.p.onScreenDisplay.setActionBar({translate:'thexerex.sign'});
         return false;
     }
-    dismiss(s);
-    const cat = cue === 'cat' || cue === 'question' || (cue === 'window' && s.day < 3);
+    if (s.actor?.isValid) s.actor.remove();
+    if (s.watcher?.isValid) s.watcher.remove();
+    s.watcher=undefined;
+    const cat = ['cat','question','grove','search'].includes(cue) || (cue === 'window' && s.day < 3);
     const a = s.actor = s.p.dimension.spawnEntity(cat ? 'thexerex:el_gato' : 'thexerex:xerex',pos);
     property(a,'variant',cat ? Math.min(2,Math.max(0,s.day-3)) : Number(s.day >= 3));
     Object.assign(s,{cue, born:tick, expires:tick+(cue === 'silhouette' ? 120 : s.day < 3 ? 900 : 560),
-        gaze:0, chase:0, attack:0, scared:false, side:Math.random() < .5 ? -1 : 1});
+        gaze:0, chase:0, chaseAgain:0, hideUntil:0, check:0, attack:0, scared:false, side:Math.random() < .5 ? -1 : 1});
     a.lookAt(s.p.getHeadLocation());
+    if (cue==='search' || cue==='question' && Math.random()<.5) companion(s,tick);
     if (cat && !quiet && s.day <= 2) speak(s);
     return true;
 }
@@ -121,8 +152,18 @@ export function think(s, tick, scare) {
     const {actor:a, p, day} = s;
     if (!a?.isValid) { s.actor = undefined; return; }
     const o = p.getHeadLocation(), target = a.getHeadLocation(), dist = distance(o,target);
-    if (tick >= s.expires || dist > 42 || !s.events[s.cue] || !s.cfg.appearanceFrequency) return dismiss(s);
-    a.lookAt(o);
+    if (tick >= s.expires || dist > 42 || !s.events[s.cue] || !s.cfg.appearanceFrequency) {
+        a.remove();
+        s.actor=undefined;
+        return;
+    }
+    const seeking = s.friend?.isValid && (s.voice || s.cue==='search' && tick-s.born<100);
+    a.lookAt(seeking ? s.friend.getHeadLocation() : o);
+    if (seeking && !s.voice && distance(a.location,s.friend.location)>2) {
+        step(a,s.friend.location,.12,s.side);
+        property(a,'motion',1);
+        return;
+    }
     if (s.voice || tick < s.quietUntil) {
         property(a,'motion',0);
         return;
@@ -135,21 +176,54 @@ export function think(s, tick, scare) {
         !p.dimension.getBlockFromRay(o,dir,{maxDistance:dist,includePassableBlocks:false}));
     const watched = facing && clear;
     s.gaze = watched ? s.gaze+4 : 0;
-    if (s.cue === 'window' || s.cue === 'silhouette') {
-        if (s.gaze >= 20 || dist < 3) dismiss(s);
+    if (['window','silhouette','roof','grove','door'].includes(s.cue)) {
+        if (s.gaze >= 20 || dist < 3) { a.remove(); s.actor=undefined; }
         return;
     }
-    const hostile = day >= 4 && s.canAttack();
+    const hostile = day >= 4 && s.canAttack() && (s.cfg.pursuit ?? 1)>0;
+    if (a.typeId==='thexerex:xerex' && watched && dist>2.6 && (s.gaze<40 || s.cue!=='hunt')) {
+        property(a,'motion',0);
+        if (s.gaze>80) a.remove();
+        return;
+    }
+    if (tick<s.chaseAgain) { property(a,'motion',0); return; }
+    if (!watched && dist>5 && dist<14 && a.typeId==='thexerex:xerex' && tick>=s.chase && tick%80<4 && Math.random()<.28) {
+        const side={x:-dir.z*s.side,y:0,z:dir.x*s.side};
+        const cover=offset(a.location,side,3);
+        const delta={x:cover.x-o.x,y:cover.y+1-o.y,z:cover.z-o.z};
+        const reach=Math.hypot(delta.x,delta.y,delta.z);
+        if (p.dimension.getBlockFromRay(o,{x:delta.x/reach,y:delta.y/reach,z:delta.z/reach},{maxDistance:reach})) {
+            s.cover=cover;
+            s.hideUntil=tick+48;
+        }
+    }
+    if (s.cover && tick<s.hideUntil) {
+        property(a,'motion',1);
+        step(a,s.cover,.17,s.side);
+        return;
+    }
     if (!hostile) s.chase = 0;
     if (a.typeId === 'thexerex:el_gato') property(a,'variant',Math.min(2,Math.max(0,day-3)));
-    if (s.gaze > 32 && day >= 3 && !hostile) return dismiss(s);
+    if (s.gaze > 32 && day >= 3 && !hostile) { a.remove(); s.actor=undefined; return; }
     if (hostile && tick-s.born > 65 && tick >= s.chase && tick >= (s.check ?? 0)) {
         s.check = tick+40;
-        const chance = .12 + Math.min(day-4,6)*.045 + s.state.dark*.002 + (p.isSprinting ? .18 : 0);
-        if (s.cue === 'hunt' || Math.random() < chance*s.cfg.difficulty) s.chase = tick + 90 + Math.random()*90;
+        let chance = .12 + Math.min(day-4,6)*.045 + s.state.dark*.002 + (p.isSprinting ? .18 : 0);
+        if (s.cfg.adaptiveAI) {
+            const state=s.state;
+            chance+=.011*(state.flight-state.combat)+(state.company ? -.12 : 0)+.006*state.nights*(s.night?1:-1);
+            if (tick<s.miningUntil) chance+=.09;
+        }
+        if (Math.random() < (s.cue==='hunt' ? 1 : chance*s.cfg.difficulty)*(s.cfg.pursuit ?? 1)) s.chase = tick + 90 + Math.random()*90;
         else if (s.gaze > 40 && Math.random() < .5) return dismiss(s);
     }
     const chasing = tick < s.chase;
+    if (chasing && s.cfg.adaptiveAI && p.isSprinting && tick%20<4) s.state.flight=Math.min(20,s.state.flight+2);
+    if (chasing && dist>4 && Math.random()<.022) {
+        s.chaseAgain=tick+60+Math.random()*80;
+        s.chase=s.chaseAgain+120;
+        property(a,'motion',0);
+        return;
+    }
     const moving = chasing || (dist > 4 && (day <= 2 || !watched));
     const motion = chasing ? 3 : !moving ? 0 : dist > 10 ? 2 : 1;
     property(a,'motion',motion);
@@ -162,4 +236,85 @@ export function think(s, tick, scare) {
             scare(s);
         }
     }
+}
+
+/** @param {import('./types.js').Scene} s */
+export function companion(s,tick,cue='craude') {
+    if (!s.cfg.companion || !s.cfg.appearanceFrequency || !s.events[cue]) return false;
+    if (s.friend?.isValid) {
+        if (cue==='vigil') { s.vigil=true; s.until=tick+1500; }
+        return true;
+    }
+    const pos=spot(s.p,cue,s.day);
+    if (!pos) return false;
+    const a=s.friend=s.p.dimension.spawnEntity('thexerex:message',pos);
+    s.lost=s.cfg.corruption && s.day>=4 && Math.random()<(s.day===4 ? .27 : .56);
+    s.vigil=cue==='vigil';
+    s.until=tick+(s.vigil?1500:840);
+    s.finish=s.scaredUntil=s.replyUntil=0;
+    property(a,'variant',Number(s.lost));
+    a.lookAt(s.p.getHeadLocation());
+    return true;
+}
+
+/** @param {import('./types.js').Scene} s */
+export function observe(s,tick) {
+    if (!s.events.watcher || !s.cfg.appearanceFrequency || s.watcher?.isValid || s.actor?.typeId==='thexerex:xerex') return;
+    const pos=spot(s.p,'watcher',s.day);
+    if (!pos) return;
+    s.watcher=s.p.dimension.spawnEntity('thexerex:xerex',pos);
+    property(s.watcher,'variant',1);
+    s.gazeUntil=tick+320;
+}
+
+/** @param {import('./types.js').Scene} s */
+export function company(s,tick) {
+    const f=s.friend, p=s.p;
+    const cat=s.actor?.isValid && s.actor.typeId==='thexerex:el_gato' ? s.actor : undefined;
+    const x=s.watcher?.isValid ? s.watcher : cat ? undefined : s.actor;
+    if (s.watcher && !s.watcher.isValid) s.watcher=undefined;
+    if (s.watcher?.isValid) {
+        if (tick>s.gazeUntil || !s.events.watcher || !s.cfg.appearanceFrequency) s.watcher.remove();
+        else {
+            const target=f?.isValid ? f : cat ?? p;
+            s.watcher.lookAt(target.getHeadLocation());
+            const close=distance(target.location,s.watcher.location);
+            const stalk=close>2 && tick>s.gazeUntil-220;
+            property(s.watcher,'motion',stalk ? 1 : 0);
+            if (stalk) step(s.watcher,target.location,.12,1);
+        }
+    }
+    if (!f?.isValid) { s.friend=undefined; return; }
+    const d=distance(f.location,p.location);
+    if (d>42 || !s.cfg.companion || !s.cfg.appearanceFrequency || tick>=s.until || (s.finish && tick>=s.finish)) {
+        f.remove(); s.friend=undefined; return;
+    }
+    if (!s.cfg.corruption && s.lost) { property(f,'variant',0); s.lost=false; }
+    if (s.lost && s.local.lightingEffects && s.local.atmosphere && tick%20<4) p.spawnParticle('thexerex:ember',f.getHeadLocation());
+    const fear=x?.isValid && distance(x.location,f.location)<15;
+    f.lookAt((fear ? x : cat ?? p).getHeadLocation());
+    if (fear && !s.scaredUntil) {
+        if (!s.lost) p.sendMessage({translate:'thexerex.note.3'});
+        s.scaredUntil=tick+44;
+    }
+    if (tick>s.until-16 || fear && tick>s.scaredUntil && distance(x.location,f.location)<4.5) s.finish ||= tick+15;
+    const line=s.voice?.line;
+    let motion=0;
+    if (s.finish) motion=10;
+    else if (fear) motion=s.lost?11:8;
+    else if (line) motion=s.lost?11:line.gato?7:9;
+    else if (s.vigil || s.voice) motion=4;
+    else if (tick<s.replyUntil) motion=6;
+    else if (s.lost && tick%90<40) {
+        motion=11;
+        if (tick%90<4) step(f,ahead(p,-3),.25,-1);
+    } else if (d>3 && tick%160<125) {
+        motion=d>8?2:1;
+        step(f,p.location,d>8 ? .2 : .11,1);
+    } else if (tick%140<16) {
+        motion=3;
+        if (tick%140<4 && f.isOnGround) f.applyImpulse({x:0,y:.27,z:0});
+    } else if (cat) motion=7;
+    else if (tick%100<45) motion=5;
+    property(f,'motion',motion);
 }

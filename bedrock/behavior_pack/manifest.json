@@ -4,15 +4,15 @@
     "name": "The Xerex • Behavior",
     "description": "Five days of psychological horror • Terror psicológico em cinco dias",
     "uuid": "576f5f68-7af4-43c0-9669-abd7cd9bbd65",
-    "version": [1, 1, 0],
+    "version": [1, 2, 0],
     "min_engine_version": [1, 21, 130]
   },
   "modules": [
-    {"type": "data", "uuid": "ffb68051-cffd-43f6-b7c7-2eb7ed1989ee", "version": [1, 1, 0]},
-    {"type": "script", "language": "javascript", "entry": "scripts/main.js", "uuid": "85ee9da0-1058-4028-95a2-b905bbfdaba6", "version": [1, 1, 0]}
+    {"type": "data", "uuid": "ffb68051-cffd-43f6-b7c7-2eb7ed1989ee", "version": [1, 2, 0]},
+    {"type": "script", "language": "javascript", "entry": "scripts/main.js", "uuid": "85ee9da0-1058-4028-95a2-b905bbfdaba6", "version": [1, 2, 0]}
   ],
   "dependencies": [
-    {"uuid": "18bb4bd5-488a-4aaf-9118-e2a6eb3975d5", "version": [1, 1, 0]},
+    {"uuid": "18bb4bd5-488a-4aaf-9118-e2a6eb3975d5", "version": [1, 2, 0]},
     {"module_name": "@minecraft/server", "version": "2.4.0"},
     {"module_name": "@minecraft/server-ui", "version": "2.0.0"}
   ]

@@ -73,6 +73,503 @@
           ]
         }
       }
+    },
+    "controller.animation.thexerex.craude": {
+      "initial_state": "idle",
+      "states": {
+        "idle": {
+          "animations": [
+            "idle"
+          ],
+          "blend_transition": 0.11,
+          "transitions": [
+            {
+              "walk": "q.property('thexerex:motion') == 1"
+            },
+            {
+              "run": "q.property('thexerex:motion') == 2"
+            },
+            {
+              "hop": "q.property('thexerex:motion') == 3"
+            },
+            {
+              "watch": "q.property('thexerex:motion') == 4"
+            },
+            {
+              "curious": "q.property('thexerex:motion') == 5"
+            },
+            {
+              "greet": "q.property('thexerex:motion') == 6"
+            },
+            {
+              "gato": "q.property('thexerex:motion') == 7"
+            },
+            {
+              "fear": "q.property('thexerex:motion') == 8"
+            },
+            {
+              "reply": "q.property('thexerex:motion') == 9"
+            },
+            {
+              "vanish": "q.property('thexerex:motion') == 10"
+            },
+            {
+              "corrupt": "q.property('thexerex:motion') == 11"
+            }
+          ]
+        },
+        "walk": {
+          "animations": [
+            "walk"
+          ],
+          "blend_transition": 0.11,
+          "transitions": [
+            {
+              "idle": "q.property('thexerex:motion') == 0"
+            },
+            {
+              "run": "q.property('thexerex:motion') == 2"
+            },
+            {
+              "hop": "q.property('thexerex:motion') == 3"
+            },
+            {
+              "watch": "q.property('thexerex:motion') == 4"
+            },
+            {
+              "curious": "q.property('thexerex:motion') == 5"
+            },
+            {
+              "greet": "q.property('thexerex:motion') == 6"
+            },
+            {
+              "gato": "q.property('thexerex:motion') == 7"
+            },
+            {
+              "fear": "q.property('thexerex:motion') == 8"
+            },
+            {
+              "reply": "q.property('thexerex:motion') == 9"
+            },
+            {
+              "vanish": "q.property('thexerex:motion') == 10"
+            },
+            {
+              "corrupt": "q.property('thexerex:motion') == 11"
+            }
+          ]
+        },
+        "run": {
+          "animations": [
+            "run"
+          ],
+          "blend_transition": 0.11,
+          "transitions": [
+            {
+              "idle": "q.property('thexerex:motion') == 0"
+            },
+            {
+              "walk": "q.property('thexerex:motion') == 1"
+            },
+            {
+              "hop": "q.property('thexerex:motion') == 3"
+            },
+            {
+              "watch": "q.property('thexerex:motion') == 4"
+            },
+            {
+              "curious": "q.property('thexerex:motion') == 5"
+            },
+            {
+              "greet": "q.property('thexerex:motion') == 6"
+            },
+            {
+              "gato": "q.property('thexerex:motion') == 7"
+            },
+            {
+              "fear": "q.property('thexerex:motion') == 8"
+            },
+            {
+              "reply": "q.property('thexerex:motion') == 9"
+            },
+            {
+              "vanish": "q.property('thexerex:motion') == 10"
+            },
+            {
+              "corrupt": "q.property('thexerex:motion') == 11"
+            }
+          ]
+        },
+        "hop": {
+          "animations": [
+            "hop"
+          ],
+          "blend_transition": 0.11,
+          "transitions": [
+            {
+              "idle": "q.property('thexerex:motion') == 0"
+            },
+            {
+              "walk": "q.property('thexerex:motion') == 1"
+            },
+            {
+              "run": "q.property('thexerex:motion') == 2"
+            },
+            {
+              "watch": "q.property('thexerex:motion') == 4"
+            },
+            {
+              "curious": "q.property('thexerex:motion') == 5"
+            },
+            {
+              "greet": "q.property('thexerex:motion') == 6"
+            },
+            {
+              "gato": "q.property('thexerex:motion') == 7"
+            },
+            {
+              "fear": "q.property('thexerex:motion') == 8"
+            },
+            {
+              "reply": "q.property('thexerex:motion') == 9"
+            },
+            {
+              "vanish": "q.property('thexerex:motion') == 10"
+            },
+            {
+              "corrupt": "q.property('thexerex:motion') == 11"
+            }
+          ]
+        },
+        "watch": {
+          "animations": [
+            "watch"
+          ],
+          "blend_transition": 0.11,
+          "transitions": [
+            {
+              "idle": "q.property('thexerex:motion') == 0"
+            },
+            {
+              "walk": "q.property('thexerex:motion') == 1"
+            },
+            {
+              "run": "q.property('thexerex:motion') == 2"
+            },
+            {
+              "hop": "q.property('thexerex:motion') == 3"
+            },
+            {
+              "curious": "q.property('thexerex:motion') == 5"
+            },
+            {
+              "greet": "q.property('thexerex:motion') == 6"
+            },
+            {
+              "gato": "q.property('thexerex:motion') == 7"
+            },
+            {
+              "fear": "q.property('thexerex:motion') == 8"
+            },
+            {
+              "reply": "q.property('thexerex:motion') == 9"
+            },
+            {
+              "vanish": "q.property('thexerex:motion') == 10"
+            },
+            {
+              "corrupt": "q.property('thexerex:motion') == 11"
+            }
+          ]
+        },
+        "curious": {
+          "animations": [
+            "curious"
+          ],
+          "blend_transition": 0.11,
+          "transitions": [
+            {
+              "idle": "q.property('thexerex:motion') == 0"
+            },
+            {
+              "walk": "q.property('thexerex:motion') == 1"
+            },
+            {
+              "run": "q.property('thexerex:motion') == 2"
+            },
+            {
+              "hop": "q.property('thexerex:motion') == 3"
+            },
+            {
+              "watch": "q.property('thexerex:motion') == 4"
+            },
+            {
+              "greet": "q.property('thexerex:motion') == 6"
+            },
+            {
+              "gato": "q.property('thexerex:motion') == 7"
+            },
+            {
+              "fear": "q.property('thexerex:motion') == 8"
+            },
+            {
+              "reply": "q.property('thexerex:motion') == 9"
+            },
+            {
+              "vanish": "q.property('thexerex:motion') == 10"
+            },
+            {
+              "corrupt": "q.property('thexerex:motion') == 11"
+            }
+          ]
+        },
+        "greet": {
+          "animations": [
+            "greet"
+          ],
+          "blend_transition": 0.11,
+          "transitions": [
+            {
+              "idle": "q.property('thexerex:motion') == 0"
+            },
+            {
+              "walk": "q.property('thexerex:motion') == 1"
+            },
+            {
+              "run": "q.property('thexerex:motion') == 2"
+            },
+            {
+              "hop": "q.property('thexerex:motion') == 3"
+            },
+            {
+              "watch": "q.property('thexerex:motion') == 4"
+            },
+            {
+              "curious": "q.property('thexerex:motion') == 5"
+            },
+            {
+              "gato": "q.property('thexerex:motion') == 7"
+            },
+            {
+              "fear": "q.property('thexerex:motion') == 8"
+            },
+            {
+              "reply": "q.property('thexerex:motion') == 9"
+            },
+            {
+              "vanish": "q.property('thexerex:motion') == 10"
+            },
+            {
+              "corrupt": "q.property('thexerex:motion') == 11"
+            }
+          ]
+        },
+        "gato": {
+          "animations": [
+            "gato"
+          ],
+          "blend_transition": 0.11,
+          "transitions": [
+            {
+              "idle": "q.property('thexerex:motion') == 0"
+            },
+            {
+              "walk": "q.property('thexerex:motion') == 1"
+            },
+            {
+              "run": "q.property('thexerex:motion') == 2"
+            },
+            {
+              "hop": "q.property('thexerex:motion') == 3"
+            },
+            {
+              "watch": "q.property('thexerex:motion') == 4"
+            },
+            {
+              "curious": "q.property('thexerex:motion') == 5"
+            },
+            {
+              "greet": "q.property('thexerex:motion') == 6"
+            },
+            {
+              "fear": "q.property('thexerex:motion') == 8"
+            },
+            {
+              "reply": "q.property('thexerex:motion') == 9"
+            },
+            {
+              "vanish": "q.property('thexerex:motion') == 10"
+            },
+            {
+              "corrupt": "q.property('thexerex:motion') == 11"
+            }
+          ]
+        },
+        "fear": {
+          "animations": [
+            "fear"
+          ],
+          "blend_transition": 0.11,
+          "transitions": [
+            {
+              "idle": "q.property('thexerex:motion') == 0"
+            },
+            {
+              "walk": "q.property('thexerex:motion') == 1"
+            },
+            {
+              "run": "q.property('thexerex:motion') == 2"
+            },
+            {
+              "hop": "q.property('thexerex:motion') == 3"
+            },
+            {
+              "watch": "q.property('thexerex:motion') == 4"
+            },
+            {
+              "curious": "q.property('thexerex:motion') == 5"
+            },
+            {
+              "greet": "q.property('thexerex:motion') == 6"
+            },
+            {
+              "gato": "q.property('thexerex:motion') == 7"
+            },
+            {
+              "reply": "q.property('thexerex:motion') == 9"
+            },
+            {
+              "vanish": "q.property('thexerex:motion') == 10"
+            },
+            {
+              "corrupt": "q.property('thexerex:motion') == 11"
+            }
+          ]
+        },
+        "reply": {
+          "animations": [
+            "reply"
+          ],
+          "blend_transition": 0.11,
+          "transitions": [
+            {
+              "idle": "q.property('thexerex:motion') == 0"
+            },
+            {
+              "walk": "q.property('thexerex:motion') == 1"
+            },
+            {
+              "run": "q.property('thexerex:motion') == 2"
+            },
+            {
+              "hop": "q.property('thexerex:motion') == 3"
+            },
+            {
+              "watch": "q.property('thexerex:motion') == 4"
+            },
+            {
+              "curious": "q.property('thexerex:motion') == 5"
+            },
+            {
+              "greet": "q.property('thexerex:motion') == 6"
+            },
+            {
+              "gato": "q.property('thexerex:motion') == 7"
+            },
+            {
+              "fear": "q.property('thexerex:motion') == 8"
+            },
+            {
+              "vanish": "q.property('thexerex:motion') == 10"
+            },
+            {
+              "corrupt": "q.property('thexerex:motion') == 11"
+            }
+          ]
+        },
+        "vanish": {
+          "animations": [
+            "vanish"
+          ],
+          "blend_transition": 0.11,
+          "transitions": [
+            {
+              "idle": "q.property('thexerex:motion') == 0"
+            },
+            {
+              "walk": "q.property('thexerex:motion') == 1"
+            },
+            {
+              "run": "q.property('thexerex:motion') == 2"
+            },
+            {
+              "hop": "q.property('thexerex:motion') == 3"
+            },
+            {
+              "watch": "q.property('thexerex:motion') == 4"
+            },
+            {
+              "curious": "q.property('thexerex:motion') == 5"
+            },
+            {
+              "greet": "q.property('thexerex:motion') == 6"
+            },
+            {
+              "gato": "q.property('thexerex:motion') == 7"
+            },
+            {
+              "fear": "q.property('thexerex:motion') == 8"
+            },
+            {
+              "reply": "q.property('thexerex:motion') == 9"
+            },
+            {
+              "corrupt": "q.property('thexerex:motion') == 11"
+            }
+          ]
+        },
+        "corrupt": {
+          "animations": [
+            "corrupt"
+          ],
+          "blend_transition": 0.11,
+          "transitions": [
+            {
+              "idle": "q.property('thexerex:motion') == 0"
+            },
+            {
+              "walk": "q.property('thexerex:motion') == 1"
+            },
+            {
+              "run": "q.property('thexerex:motion') == 2"
+            },
+            {
+              "hop": "q.property('thexerex:motion') == 3"
+            },
+            {
+              "watch": "q.property('thexerex:motion') == 4"
+            },
+            {
+              "curious": "q.property('thexerex:motion') == 5"
+            },
+            {
+              "greet": "q.property('thexerex:motion') == 6"
+            },
+            {
+              "gato": "q.property('thexerex:motion') == 7"
+            },
+            {
+              "fear": "q.property('thexerex:motion') == 8"
+            },
+            {
+              "reply": "q.property('thexerex:motion') == 9"
+            },
+            {
+              "vanish": "q.property('thexerex:motion') == 10"
+            }
+          ]
+        }
+      }
     }
   }
 }

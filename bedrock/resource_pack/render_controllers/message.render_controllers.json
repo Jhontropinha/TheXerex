@@ -11,6 +11,56 @@
       "textures": [
         "Texture.message"
       ]
+    },
+    "controller.render.thexerex.craude": {
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "geometry": "Array.shapes[q.property('thexerex:variant')]",
+      "textures": [
+        "Array.skins[q.property('thexerex:variant')]"
+      ],
+      "arrays": {
+        "geometries": {
+          "Array.shapes": [
+            "Geometry.craude",
+            "Geometry.craude_lost"
+          ]
+        },
+        "textures": {
+          "Array.skins": [
+            "Texture.craude",
+            "Texture.craude_lost"
+          ]
+        }
+      }
+    },
+    "controller.render.thexerex.craude_eyes": {
+      "materials": [
+        {
+          "*": "Material.glow"
+        }
+      ],
+      "geometry": "Array.shapes[q.property('thexerex:variant')]",
+      "textures": [
+        "Array.skins[q.property('thexerex:variant')]"
+      ],
+      "arrays": {
+        "geometries": {
+          "Array.shapes": [
+            "Geometry.craude",
+            "Geometry.craude_lost"
+          ]
+        },
+        "textures": {
+          "Array.skins": [
+            "Texture.craude_eyes",
+            "Texture.craude_lost_eyes"
+          ]
+        }
+      }
     }
   }
 }

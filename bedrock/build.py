@@ -11,7 +11,7 @@ src = Path('../java/src/main')
 assets = src / 'resources/assets/thexerex'
 out = Path('build')
 bp, rp = out / 'behavior_pack', out / 'resource_pack'
-version = [1, 1, 0]
+version = [1, 2, 0]
 
 
 def load(path):
@@ -83,18 +83,30 @@ for file in sorted((rp / 'sounds/thexerex').glob('*.ogg')):
     data = file.read_bytes()
     assert data.startswith(b'OggS') and b'\x01vorbis' in data[:60]
     voice = file.stem.startswith('el_gato')
+    samples = struct.unpack_from('<Q', data, data.rfind(b'OggS') + 6)[0]
     if voice:
-        assert struct.unpack_from('<Q', data, data.rfind(b'OggS') + 6)[0] == 2750976
+        assert samples == 2750976
+    if file.stem.startswith('clip_'):
+        line = next(l for l in lines if file.stem == 'clip_' + l['key'])
+        assert data[39] == 1 and struct.unpack_from('<I', data, 40)[0] == 44100
+        assert samples == (line['end'] - line['start']) * 441 // 10, file.name
     sound = {'name': f'sounds/thexerex/{file.stem}', 'stream': voice}
     sounds['thexerex.' + file.stem] = {'category': 'neutral', 'sounds': [sound]}
-assert len(sounds) == 12
+assert len(sounds) == 36
+assert all('thexerex.clip_' + line['key'] in sounds for line in lines)
+assert set(sounds) == {'thexerex.'+name for name in load(assets / 'sounds.json')}
 write(rp / 'sounds/sound_definitions.json', {'format_version': '1.14.0', 'sound_definitions': sounds})
 
 shutil.copytree(assets / 'textures/entity', rp / 'textures/thexerex')
-shutil.copyfile(assets / 'textures/gui/face.png', rp / 'textures/thexerex/face.png')
+for path in (assets / 'textures/gui').glob('*.png'):
+    shutil.copyfile(path, rp / 'textures/thexerex' / path.name)
+shutil.copyfile(assets / 'textures/particle/ember.png', rp / 'textures/thexerex/ember.png')
+for file in (rp / 'particles').glob('*.json'):
+    tex = load(file)['particle_effect']['description']['basic_render_parameters']['texture']
+    assert (rp / (tex+'.png')).is_file()
 shutil.copytree(assets / 'geo', rp / 'models/entity', dirs_exist_ok=True)
 animations = load(rp / 'animations/expression.animation.json')['animations']
-for actor, name in [('el_gato', 'gato'), ('xerex', 'xerex')]:
+for actor, name in [('el_gato', 'gato'), ('xerex', 'xerex'), ('craude', 'craude')]:
     data = load(assets / f'animations/{name}.animation.json')
     data['animations'] = {f'animation.thexerex.{actor}.{k}': v for k, v in data['animations'].items()}
     animations.update(data['animations'])
@@ -106,13 +118,25 @@ renders = {key for path in (rp / 'render_controllers').glob('*.json') for key in
 controllers = load(rp / 'animation_controllers/motion.animation_controllers.json')['animation_controllers']
 for entity in (bp / 'entities').glob('*.json'):
     desc = load(rp / f'entity/{entity.stem}.entity.json')['minecraft:client_entity']['description']
-    assert desc['identifier'] == load(entity)['minecraft:entity']['description']['identifier']
-    assert set(desc['render_controllers']) <= renders
+    server = load(entity)['minecraft:entity']['description']
+    assert desc['identifier'] == server['identifier']
+    if entity.stem == 'message':
+        assert desc['identifier'] == 'thexerex:message'
+        assert server['properties']['thexerex:motion']['range'] == [0, 11]
+        assert len(controllers[desc['animations']['motion']]['states']) == 12
+        assert 'thexerex:board' in load(entity)['minecraft:entity']['events']
+    assert {c if isinstance(c,str) else next(iter(c)) for c in desc['render_controllers']} <= renders
+    for key in desc['animations'].values():
+        if key in controllers:
+            for state in controllers[key]['states'].values():
+                assert set(state['animations']) <= desc['animations'].keys()
     for texture in desc['textures'].values():
         if texture != 'textures/blocks/planks_spruce':
             assert (rp / (texture + '.png')).is_file()
     for geometry in desc['geometry'].values():
         bones = geos[geometry]
+        if geometry == 'geometry.message':
+            continue
         for anim in desc.get('animations', {}).values():
             if anim not in controllers:
                 assert set(animations[anim]['bones']) <= bones, (anim, geometry)
@@ -132,4 +156,4 @@ for pack in (bp, rp):
     archive(file, entries)
     packs.append((file.name, file))
 
-archive(out / 'TheXerex-Bedrock-1.1.0.mcaddon', packs)
+archive(out / 'TheXerex-Bedrock-1.2.0.mcaddon', packs)

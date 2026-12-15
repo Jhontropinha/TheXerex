@@ -1,10 +1,22 @@
-import { Difficulty, GameMode, Player, system, world } from '@minecraft/server';
-import { advance, choose, cooldown, due, initial } from './rules.js';
+import { Difficulty, GameMode, Player, system, world, WeatherType } from '@minecraft/server';
+import { advance, choose, cooldown, due, initial, remember, rare, rareDelay } from './rules.js';
 import { settings } from './settings.js';
-import { dismiss, distance, speak, think } from './visitors.js';
-import { beginVoice, endVoice, manifest, scare, voiceTick } from './effects.js';
+import { dismiss, distance, speak, think, company } from './visitors.js';
+import { beginVoice, endVoice, manifest, scare, voiceTick, echoTick } from './effects.js';
 
 const sessions = new Map();
+const storms = new Set();
+world.afterEvents.weatherChange.subscribe(e => {
+    const name=e.dimension.split(':').pop();
+    if (e.newWeather===WeatherType.Thunder) storms.add(name);
+    else storms.delete(name);
+});
+world.afterEvents.entityHurt.subscribe(e => {
+    const attacker=e.damageSource.damagingEntity;
+    if (!(attacker instanceof Player)) return;
+    const s=sessions.get(attacker.id);
+    if (s?.cfg?.adaptiveAI) s.state.combat=Math.min(20,s.state.combat+3);
+});
 const progress = 'thexerex:progress';
 const dayClock = () => world.getDay()*24000 + world.getTimeOfDay();
 
@@ -28,6 +40,11 @@ world.afterEvents.playerBreakBlock.subscribe(e => {
 });
 world.afterEvents.playerInteractWithEntity.subscribe(e => {
     const s = sessions.get(e.player.id);
+    if (s?.friend?.id===e.target.id && system.currentTick>=s.greet && !s.voice) {
+        s.replyUntil=system.currentTick+40;
+        s.greet=system.currentTick+90;
+        s.p.sendMessage({translate:'thexerex.note.'+Math.floor(Math.random()*3)});
+    }
     if (s?.actor?.id === e.target.id && e.target.typeId === 'thexerex:el_gato' && system.currentTick >= s.greet) {
         speak(s);
         s.greet = system.currentTick + 80;
@@ -36,7 +53,7 @@ world.afterEvents.playerInteractWithEntity.subscribe(e => {
 world.afterEvents.entityLoad.subscribe(e => {
     const a = e.entity;
     if (!a.typeId.startsWith('thexerex:')) return;
-    for (const s of sessions.values()) if (s.actor?.id === a.id) return;
+    for (const s of sessions.values()) if ([s.actor,s.friend,s.watcher,s.board].some(v=>v?.id===a.id)) return;
     a.remove();
 });
 
@@ -59,6 +76,17 @@ function second(s, tick, cfg, events) {
     const hour = clock % 24000;
     const night = hour >= 13000 && hour < 23000;
     const mining = tick < s.miningUntil;
+    s.night=night;
+    if (!cfg.adaptiveAI) state.places=[];
+    else if (tick%100<20) {
+        remember(state,at,dim.id,dim.getSkyLightLevel(at)<12 && !dark,mining,night);
+        state.company=dim.getPlayers({location:at,maxDistance:24}).length>1;
+    }
+    if (state.fragmentWait>0) state.fragmentWait--;
+    if (cfg.rareRate>0) {
+        state.rareWait ??= rareDelay(cfg.rareRate,Math.random());
+        state.rareWait=Math.max(0,state.rareWait-1);
+    }
     let tense = dark || night || mining || s.actor?.isValid || state.previous === 'silence';
     if (!tense && state.voiceWait > 0 && state.voiceWait <= 31) {
         tense = dim.getBiome(at).id.includes('forest') ||
@@ -72,14 +100,24 @@ function second(s, tick, cfg, events) {
     if (s.day > state.chapter && s.day > 1) state.wait = Math.min(state.wait,12);
     if (--state.wait > 0) return;
     const ctx = {night, dark, mining, late:night && hour >= 17500,
+        cave:at.y<63 && dim.getSkyLightLevel(at)===0, sky:dim.id==='minecraft:overworld',
+        storm:storms.has(dim.id.split(':').pop()), present:s.actor?.isValid || s.friend?.isValid || s.watcher?.isValid,
+        allowTension:Math.random()<cfg.tension*.65,sudden:Math.random()<cfg.scareChance*cfg.intensity,
         covered:dim.getSkyLightLevel(at) < 12, forest:dim.getBiome(at).id.includes('forest'),
         alone:dim.getPlayers({location:at,maxDistance:48}).length === 1};
-    const cue = choose(state,s.day,cfg,events,ctx,Math.random());
+    let cue=rare(state,s.day,cfg,events,ctx,Math.random());
+    if (cue) {
+        state.lastRare=cue;
+        state.rareWait=rareDelay(cfg.rareRate,Math.random());
+    } else cue=choose(state,s.day,cfg,events,ctx,Math.random());
+    if (state.chapter<s.day && s.day>1 && cfg.tension && s.local.lightingEffects && s.local.atmosphere)
+        p.spawnParticle('thexerex:ember',p.getHeadLocation());
     const appeared = cue && manifest(s,cue,tick);
     state.visits = Math.min(6,Math.max(0,state.visits + (appeared ? 1 : -1)));
     state.chapter = s.day;
     state.previous = cue ?? '';
-    state.wait = cooldown(s.day,state,cfg,Math.random());
+    state.wait = Math.max(12,Math.floor(state.mood*cooldown(s.day,state,cfg,Math.random())));
+    if (cue==='lull') state.wait+=120+Math.floor(Math.random()*180);
 }
 
 // Keep heavy queries off the animation path. Only a live scene needs a 10 Hz update.
@@ -93,7 +131,7 @@ system.runInterval(() => {
             for (const id of sessions.keys()) leave(id);
             return;
         }
-        const cfg = settings(null,'world'), events = settings(null,'events');
+        const cfg = {...settings(null,'world'),...settings(null,'mind')}, events = settings(null,'events');
         for (const p of players) {
             if (p.getGameMode() === GameMode.Spectator || p.getComponent('minecraft:health')?.currentValue <= 0) {
                 leave(p.id);
@@ -103,7 +141,7 @@ system.runInterval(() => {
             if (!s) {
                 const data = p.getDynamicProperty(progress);
                 s = {p, canAttack:() => p.getGameMode() !== GameMode.Creative && world.getDifficulty() !== Difficulty.Peaceful,
-                    state:data ? JSON.parse(String(data)) : initial(), last:p.location,
+                    state:{...initial(),...(data ? JSON.parse(String(data)) : {})}, last:p.location,
                     clock:dayClock()-20, greet:0, miningUntil:0};
                 sessions.set(p.id,s);
             }
@@ -120,7 +158,11 @@ system.runInterval(() => {
         if (!s.p.isValid) { leave(id); continue; }
         try {
             if (s.voice) voiceTick(s,tick);
-            if (s.actor && cycle%2 === 0) think(s,tick,scare);
+            if (s.echo) echoTick(s,tick);
+            if (cycle%2===0) {
+                if (s.actor) think(s,tick,scare);
+                if (s.friend || s.watcher) company(s,tick);
+            }
         } catch (e) {
             dismiss(s);
             endVoice(s,true);

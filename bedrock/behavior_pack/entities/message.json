@@ -5,11 +5,67 @@
       "identifier": "thexerex:message",
       "is_spawnable": false,
       "is_summonable": true,
-      "is_experimental": false
+      "is_experimental": false,
+      "properties": {
+        "thexerex:variant": {
+          "type": "int",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "thexerex:motion": {
+          "type": "int",
+          "range": [
+            0,
+            11
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "thexerex:accent": {
+          "type": "int",
+          "range": [
+            0,
+            10
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "thexerex:board": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        }
+      }
     },
     "component_groups": {
       "thexerex:gone": {
         "minecraft:instant_despawn": {}
+      },
+      "thexerex:inscription": {
+        "minecraft:collision_box": {
+          "width": 0.01,
+          "height": 1.4
+        },
+        "minecraft:physics": {
+          "has_gravity": false,
+          "has_collision": false
+        },
+        "minecraft:timer": {
+          "looping": false,
+          "time": 16,
+          "time_down_event": {
+            "event": "thexerex:vanish",
+            "target": "self"
+          }
+        },
+        "minecraft:nameable": {
+          "always_show": true,
+          "allow_name_tag_renaming": false
+        }
       }
     },
     "components": {
@@ -20,12 +76,12 @@
         ]
       },
       "minecraft:collision_box": {
-        "width": 0.01,
-        "height": 1.4
+        "width": 1.04,
+        "height": 1
       },
       "minecraft:physics": {
-        "has_gravity": false,
-        "has_collision": false
+        "has_gravity": true,
+        "has_collision": true
       },
       "minecraft:pushable": {
         "is_pushable": false,
@@ -37,15 +93,39 @@
       },
       "minecraft:timer": {
         "looping": false,
-        "time": 16,
+        "time": 145,
         "time_down_event": {
           "event": "thexerex:vanish",
           "target": "self"
         }
       },
-      "minecraft:nameable": {
-        "always_show": true,
-        "allow_name_tag_renaming": false
+      "minecraft:movement": {
+        "value": 0.24
+      },
+      "minecraft:movement.basic": {},
+      "minecraft:navigation.walk": {
+        "can_path_over_water": true,
+        "can_open_doors": false
+      },
+      "minecraft:jump.static": {},
+      "minecraft:behavior.float": {
+        "priority": 0
+      },
+      "minecraft:behavior.look_at_player": {
+        "priority": 1,
+        "look_distance": 24,
+        "probability": 1.0
+      },
+      "minecraft:interact": {
+        "interactions": [
+          {
+            "interact_text": "action.interact.thexerex",
+            "on_interact": {
+              "event": "thexerex:greet",
+              "target": "self"
+            }
+          }
+        ]
       }
     },
     "events": {
@@ -54,6 +134,24 @@
           "component_groups": [
             "thexerex:gone"
           ]
+        }
+      },
+      "thexerex:greet": {
+        "trigger": "thexerex:respond"
+      },
+      "thexerex:respond": {
+        "set_property": {
+          "thexerex:accent": 2
+        }
+      },
+      "thexerex:board": {
+        "add": {
+          "component_groups": [
+            "thexerex:inscription"
+          ]
+        },
+        "set_property": {
+          "thexerex:board": true
         }
       }
     }

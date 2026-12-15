@@ -4,17 +4,58 @@
     "description": {
       "identifier": "thexerex:message",
       "materials": {
-        "default": "entity_alphatest"
+        "default": "entity_alphatest",
+        "glow": "entity_emissive_alpha"
       },
       "textures": {
-        "message": "textures/blocks/planks_spruce"
+        "message": "textures/blocks/planks_spruce",
+        "craude": "textures/thexerex/craude",
+        "craude_eyes": "textures/thexerex/craude_glowmask",
+        "craude_lost": "textures/thexerex/craude_lost",
+        "craude_lost_eyes": "textures/thexerex/craude_lost_glowmask"
       },
       "geometry": {
-        "message": "geometry.message"
+        "message": "geometry.message",
+        "craude": "geometry.craude",
+        "craude_lost": "geometry.craude_lost"
       },
       "render_controllers": [
-        "controller.render.thexerex.message"
-      ]
+        {
+          "controller.render.thexerex.message": "q.property('thexerex:board')"
+        },
+        {
+          "controller.render.thexerex.craude": "!q.property('thexerex:board')"
+        },
+        {
+          "controller.render.thexerex.craude_eyes": "!q.property('thexerex:board') && q.property('thexerex:variant') == 1"
+        }
+      ],
+      "animations": {
+        "idle": "animation.thexerex.craude.idle",
+        "walk": "animation.thexerex.craude.walk",
+        "run": "animation.thexerex.craude.run",
+        "hop": "animation.thexerex.craude.hop",
+        "watch": "animation.thexerex.craude.watch",
+        "curious": "animation.thexerex.craude.curious",
+        "greet": "animation.thexerex.craude.greet",
+        "gato": "animation.thexerex.craude.gato",
+        "fear": "animation.thexerex.craude.fear",
+        "reply": "animation.thexerex.craude.reply",
+        "vanish": "animation.thexerex.craude.vanish",
+        "corrupt": "animation.thexerex.craude.corrupt",
+        "motion": "controller.animation.thexerex.craude",
+        "face": "animation.thexerex.face"
+      },
+      "scripts": {
+        "animate": [
+          {
+            "motion": "!q.property('thexerex:board')"
+          },
+          {
+            "face": "!q.property('thexerex:board')"
+          }
+        ]
+      }
     }
   }
 }
