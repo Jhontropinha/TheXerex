@@ -82,5 +82,149 @@
         "preload": false
       }
     ]
+  },
+  "clip_build": {
+    "subtitle": "subtitles.thexerex.recording",
+    "sounds": [
+      "thexerex:clip_build"
+    ]
+  },
+  "clip_space": {
+    "subtitle": "subtitles.thexerex.recording",
+    "sounds": [
+      "thexerex:clip_space"
+    ]
+  },
+  "clip_who": {
+    "subtitle": "subtitles.thexerex.recording",
+    "sounds": [
+      "thexerex:clip_who"
+    ]
+  },
+  "clip_name": {
+    "subtitle": "subtitles.thexerex.recording",
+    "sounds": [
+      "thexerex:clip_name"
+    ]
+  },
+  "clip_screen": {
+    "subtitle": "subtitles.thexerex.recording",
+    "sounds": [
+      "thexerex:clip_screen"
+    ]
+  },
+  "clip_what": {
+    "subtitle": "subtitles.thexerex.recording",
+    "sounds": [
+      "thexerex:clip_what"
+    ]
+  },
+  "clip_app": {
+    "subtitle": "subtitles.thexerex.recording",
+    "sounds": [
+      "thexerex:clip_app"
+    ]
+  },
+  "clip_install": {
+    "subtitle": "subtitles.thexerex.recording",
+    "sounds": [
+      "thexerex:clip_install"
+    ]
+  },
+  "clip_pc": {
+    "subtitle": "subtitles.thexerex.recording",
+    "sounds": [
+      "thexerex:clip_pc"
+    ]
+  },
+  "clip_find": {
+    "subtitle": "subtitles.thexerex.recording",
+    "sounds": [
+      "thexerex:clip_find"
+    ]
+  },
+  "clip_virus": {
+    "subtitle": "subtitles.thexerex.recording",
+    "sounds": [
+      "thexerex:clip_virus"
+    ]
+  },
+  "clip_deny": {
+    "subtitle": "subtitles.thexerex.recording",
+    "sounds": [
+      "thexerex:clip_deny"
+    ]
+  },
+  "clip_capture": {
+    "subtitle": "subtitles.thexerex.recording",
+    "sounds": [
+      "thexerex:clip_capture"
+    ]
+  },
+  "clip_never": {
+    "subtitle": "subtitles.thexerex.recording",
+    "sounds": [
+      "thexerex:clip_never"
+    ]
+  },
+  "clip_mine": {
+    "subtitle": "subtitles.thexerex.recording",
+    "sounds": [
+      "thexerex:clip_mine"
+    ]
+  },
+  "clip_delete": {
+    "subtitle": "subtitles.thexerex.recording",
+    "sounds": [
+      "thexerex:clip_delete"
+    ]
+  },
+  "clip_remove": {
+    "subtitle": "subtitles.thexerex.recording",
+    "sounds": [
+      "thexerex:clip_remove"
+    ]
+  },
+  "clip_now": {
+    "subtitle": "subtitles.thexerex.recording",
+    "sounds": [
+      "thexerex:clip_now"
+    ]
+  },
+  "cavern": {
+    "subtitle": "subtitles.thexerex.cavern",
+    "sounds": [
+      "thexerex:cavern"
+    ]
+  },
+  "storm": {
+    "subtitle": "subtitles.thexerex.storm",
+    "sounds": [
+      "thexerex:storm"
+    ]
+  },
+  "blackout": {
+    "subtitle": "subtitles.thexerex.blackout",
+    "sounds": [
+      "thexerex:blackout"
+    ]
+  },
+  "cat_shock": {
+    "subtitle": "subtitles.thexerex.cat_shock",
+    "sounds": [
+      "thexerex:cat_shock"
+    ]
+  },
+  "craude_shock": {
+    "subtitle": "subtitles.thexerex.craude_shock",
+    "sounds": [
+      "thexerex:craude_shock"
+    ]
+  },
+  "rift": {
+    "subtitle": "subtitles.thexerex.rift",
+    "sounds": [
+      "thexerex:rift"
+    ]
   }
 }
