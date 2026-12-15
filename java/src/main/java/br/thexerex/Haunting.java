@@ -77,6 +77,7 @@ public final class Haunting {
             }
         }
         if (recording || (!p.isSleeping() && Recording.update(p, tag, day, mined > 0))) return;
+        if (!p.isSleeping()) Investigation.tick(p,tag);
         int wait = tag.contains("wait") ? tag.getInt("wait") - 1 : 25 + p.getRandom().nextInt(45);
         if (day > tag.getInt("chapter") && day > 1) wait = Math.min(wait, 12);
         tag.putInt("wait", wait);

@@ -36,11 +36,19 @@ public final class ClientEffects {
                 new SimpleSoundInstance(registered,SoundSource.HOSTILE,volume,pitch,mc.player.getRandom(),pos));
     }
 
+    static void dim() {
+        if (Settings.LIGHT.get() && Settings.ATMOSPHERE.get()>0) flicker=38;
+    }
+
     static void receive(Signal signal) {
         var mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
         if (scene!=mc.level) { resetEffects(); scene=mc.level; }
         Cue cue = signal.cue();
+        if (cue==SCARE && signal.phase()>=12) {
+            if (!Settings.STORY_JUMPS.get()) return;
+            signal=new Signal(cue,signal.at(),signal.phase()-12);
+        }
         if (VoicePlayer.playing() && (cue.audio || cue == SILENCE || cue == DISCONNECT || cue==SHOCK || cue==CROSS || cue==TRAIL)) return;
         if ((cue == SCARE || cue == GLIMPSE || cue == SHOCK) && !Settings.JUMPS.get()) return;
         if (cue == CAVERN || cue == BLACKOUT || cue == STORM) {
@@ -108,6 +116,10 @@ public final class ClientEffects {
     public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END || Minecraft.getInstance().isPaused()) return;
         var mc = Minecraft.getInstance();
+        while (ClientModels.FILE.consumeClick()) {
+            if (mc.player!=null && mc.screen==null)
+                TheXerex.CHANNEL.sendToServer(new Investigation.Request(Investigation.ARCHIVE,BlockPos.ZERO,""));
+        }
         while (ClientModels.MENU.consumeClick()) {
             if (mc.player != null && mc.screen == null) mc.setScreen(new HorrorScreen(null));
         }

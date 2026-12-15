@@ -23,6 +23,9 @@ final class Settings {
     static final DoubleValue RARE = server.defineInRange("rareRate", 1., 0., 4.);
     static final DoubleValue TENSION = server.defineInRange("tension", 1., 0., 3.);
     static final DoubleValue PURSUIT = server.defineInRange("pursuit", 1., 0., 3.);
+    static final DoubleValue STRUCTURES = server.defineInRange("structures",1.,0.,2.);
+    static final DoubleValue STORY_RATE = server.defineInRange("storyRate",1.,0.,2.);
+    static final DoubleValue STORY_FEAR = server.defineInRange("storyFear",1.,0.,2.);
     static final EnumMap<Cue, BooleanValue> events = new EnumMap<>(Cue.class);
     static {
         server.push("events");
@@ -47,5 +50,9 @@ final class Settings {
     static final BooleanValue EFFECTS = client.define("memeVisualEffects", true);
     static final BooleanValue LISTEN = client.define("listenClips", true);
     static final DoubleValue ATMOSPHERE = client.defineInRange("atmosphere", .75, 0., 1.);
+    static final DoubleValue STORY_VOLUME = client.defineInRange("storyVolume",.8,0.,1.);
+    static final BooleanValue STORY_VISUAL = client.define("storyVisual",true);
+    static final BooleanValue STORY_JUMPS = client.define("storyJumps",true);
+    static final BooleanValue STORY_NEWS = client.define("storyNews",true);
     static final ForgeConfigSpec CLIENT = client.build();
 }

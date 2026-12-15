@@ -21,6 +21,9 @@ public final class TheXerex {
     public static final String ID = "thexerex";
     static ResourceLocation id(String path) { return new ResourceLocation(ID, path); }
 
+    private static final DeferredRegister<net.minecraft.world.level.levelgen.feature.Feature<?>> FEATURES =
+            DeferredRegister.create(ForgeRegistries.FEATURES, ID);
+    static { FEATURES.register("ruins", Ruins::new); }
     private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ID);
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, ID);
     private static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES =
@@ -30,7 +33,7 @@ public final class TheXerex {
     static final RegistryObject<EntityType<Visitor>> GATO = visitor("el_gato", 0.72f, 1.75f);
     static final RegistryObject<EntityType<Visitor>> XEREX = visitor("xerex", 0.64f, 1.95f);
     static final RegistryObject<EntityType<Visitor>> CRAUDE = visitor("craude", 1.04f, 1f);
-    static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(id("whisper"), () -> "4", "4"::equals, "4"::equals);
+    static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(id("whisper"), () -> "5", "5"::equals, "5"::equals);
 
     // Keep the original registrations first for worlds created with V1.0.0.
     static {
@@ -51,6 +54,12 @@ public final class TheXerex {
     static final java.util.List<RegistryObject<SoundEvent>> CLIPS = java.util.Arrays.stream(VoiceTrack.LINES)
             .map(l -> recording("clip_" + l.key())).toList();
 
+    static {
+        for (String site : Ruins.NAMES) recording("case_"+site);
+        recording("case_paper");
+        recording("case_lock");
+    }
+
     private static RegistryObject<SoundEvent> recording(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(id(name)));
     }
@@ -63,6 +72,8 @@ public final class TheXerex {
     public TheXerex() {
         GeckoLib.initialize();
         var bus = FMLJavaModLoadingContext.get().getModEventBus();
+        Investigation.ITEMS.register(bus);
+        FEATURES.register(bus);
         TYPES.register(bus);
         SOUNDS.register(bus);
         PARTICLES.register(bus);
@@ -88,6 +99,8 @@ public final class TheXerex {
                 .encoder((s,b) -> b.writeLong(s.tick()))
                 .decoder(b -> new Recording.Stop(b.readLong()))
                 .consumerMainThread((s, ctx) -> VoicePlayer.cancel(s.tick())).add();
+        Investigation.network();
+        MinecraftForge.EVENT_BUS.register(new Investigation());
         MinecraftForge.EVENT_BUS.register(new Haunting());
     }
 

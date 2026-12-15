@@ -38,7 +38,15 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
     private int greeting, vanishAt, resumeAt;
     private int friendId=-1, catId=-1, xId=-1;
     private Visitor actor(int id) { return id>=0 && level().getEntity(id) instanceof Visitor v && v.isAlive() ? v : null; }
-    private boolean warned;
+    private boolean warned, story;
+    static void story(ServerPlayer p,int day,Cue cue,BlockPos spot) {
+        Visitor actor=spawn(p,day,cue,spot,true);
+        if (actor!=null) {
+            actor.story=true;
+            actor.greeting=actor.craude()?60:0;
+            actor.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,p.getEyePosition());
+        }
+    }
     private UUID witness;
     private long performingUntil;
     private Cue encounter;
@@ -181,6 +189,11 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
     @Override protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (xerex() || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (player instanceof ServerPlayer p && p.getUUID().equals(witness) && tickCount >= nextLine) {
+            if (Investigation.testimony(p,craude())) {
+                greeting=tickCount+40;
+                nextLine=tickCount+90;
+                return InteractionResult.SUCCESS;
+            }
             if (craude()) {
                 greeting=tickCount+40;
                 nextLine=tickCount+90;
@@ -290,7 +303,7 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
             if (level().getGameTime() >= performingUntil && (gaze >= 20 || distanceToSqr(p) < 9)) vanish();
             return;
         }
-        boolean hostile = Settings.PURSUIT.get()>0 && day() >= 4 && !p.isCreative() && level().getDifficulty() != Difficulty.PEACEFUL;
+        boolean hostile = (!story || Settings.STORY_FEAR.get()>0) && Settings.PURSUIT.get()>0 && day() >= 4 && !p.isCreative() && level().getDifficulty() != Difficulty.PEACEFUL;
         if (!hostile && (startled || day() >= 3 && gaze >= 35 && level().getGameTime() >= performingUntil)) {
             vanish();
             return;
@@ -314,6 +327,7 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
             double chance = .12 + Math.min(day()-4, 6)*.045 + darkness*.002
                     + (level().isNight() ? .12 : 0) + (p.isSprinting() ? .15 : 0);
             chance += Memory.pressure(Progress.data(p),level().isNight());
+            if (story) chance *= Settings.STORY_FEAR.get();
             if (random.nextDouble() < Settings.PURSUIT.get() * (startled || encounter == HUNT ? 1 : chance * Settings.INTENSITY.get())) {
                 pursueUntil = tickCount + 80 + random.nextInt(200);
                 startled = false;
@@ -342,7 +356,7 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
                 nextAttack = tickCount + 34;
                 p.hurt(damageSources().mobAttack(this), (float)((xerex() ? 4 : 3) * Settings.DIFFICULTY.get()));
                 if (!triedScare && day() >= 5 && random.nextDouble() < Settings.SCARES.get()) {
-                    SCARE.send(p, blockPosition(), (xerex()?0:1) + (watched ? 0 : 3));
+                    SCARE.send(p, blockPosition(), (story?12:0) + (xerex()?0:1) + (watched ? 0 : 3));
                 }
                 triedScare = true;
                 if (random.nextBoolean()) pursueUntil = tickCount;

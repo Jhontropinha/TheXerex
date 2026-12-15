@@ -17,8 +17,11 @@ public final class ClientModels {
     static final net.minecraft.client.KeyMapping MENU = new net.minecraft.client.KeyMapping(
             "thexerex.menu.open", org.lwjgl.glfw.GLFW.GLFW_KEY_X, "key.categories.misc");
 
+    static final net.minecraft.client.KeyMapping FILE = new net.minecraft.client.KeyMapping(
+            "thexerex.case.file", org.lwjgl.glfw.GLFW.GLFW_KEY_J, "key.categories.misc");
+
     @SubscribeEvent
-    public static void keys(RegisterKeyMappingsEvent event) { event.register(MENU); }
+    public static void keys(RegisterKeyMappingsEvent event) { event.register(MENU); event.register(FILE); }
 
     @SubscribeEvent
     public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
