@@ -41,6 +41,8 @@ public class HauntingTests {
 
     @GameTest(template = "room")
     public static void visitors(GameTestHelper h) {
+        Visitor craude = h.spawn(TheXerex.CRAUDE.get(), 3,1,4);
+        h.assertTrue(craude.craude() && !craude.xerex() && !craude.canSpeak(), "Craude mistaken for El Gato");
         Visitor cat = h.spawn(TheXerex.GATO.get(), 2,1,3);
         Visitor shadow = h.spawn(TheXerex.XEREX.get(), 4,1,3);
         h.assertTrue(!cat.xerex() && shadow.xerex(), "wrong registry type");
@@ -49,7 +51,7 @@ public class HauntingTests {
             if (c.audio) h.assertTrue(ForgeRegistries.SOUND_EVENTS.containsKey(TheXerex.id(c.key())), c.key());
         }
         h.runAfterDelay(15, () -> {
-            h.assertTrue(cat.isRemoved() && shadow.isRemoved(), "orphan cleanup");
+            h.assertTrue(cat.isRemoved() && shadow.isRemoved() && craude.isRemoved(), "orphan cleanup");
             h.succeed();
         });
     }
@@ -110,6 +112,42 @@ public class HauntingTests {
         h.assertTrue(Recording.TICKS == 1248, "duration");
         h.assertTrue(TheXerex.VOICE.isPresent() && TheXerex.POSITIONAL.isPresent()
                 && TheXerex.CAVE.isPresent(), "missing sound");
+        h.succeed();
+    }
+
+    @GameTest(template = "room")
+    public static void boundedMemory(GameTestHelper h) {
+        var t = new CompoundTag();
+        var pos = new net.minecraft.core.BlockPos(10,65,12);
+        for (int i=0;i<1200;i++) Memory.visit(t,pos.east(i*8),"overworld",false,true,true);
+        h.assertTrue(t.getList("places",10).size()==8 && t.getInt("nights")==20,"unbounded memory");
+        for (int i=0;i<9;i++) Memory.visit(t,pos,"overworld",true,false,true);
+        h.assertTrue(pos.equals(Memory.familiar(t.copy(),pos.north(9),false)), "familiar site lost");
+        h.assertTrue(Memory.familiar(t,pos,false)==null, "ambush too close");
+        Memory.visit(t,pos,"nether",false,false,false);
+        h.assertTrue(t.getList("places",10).size()==1, "cross-dimensional ambush");
+        h.succeed();
+    }
+
+    @GameTest(template = "room")
+    public static void rareEvents(GameTestHelper h) {
+        h.assertTrue(Progress.rareDelay(1,0)==4500 && Progress.rareDelay(1,1)==13500, "rare bounds");
+        h.assertTrue(Progress.rareDelay(4,0)>=1200 && Progress.rareDelay(0,.5)==Integer.MAX_VALUE,"rare floor");
+        h.assertTrue(Cue.TRIAD.day==5 && Cue.VIGIL.day>=3 && Cue.MOON.day>=4, "premature encounter");
+        h.assertTrue(Settings.events.size()==Cue.values().length && !Settings.FLASH.getDefault()
+                && !Settings.INTENSE.getDefault(), "accessibility");
+        h.succeed();
+    }
+
+    @GameTest(template = "room")
+    public static void isolatedSpeech(GameTestHelper h) {
+        h.assertTrue(TheXerex.CLIPS.size()==18 && Recording.length(-1)==1248,"full performance");
+        for(int i=0;i<VoiceTrack.LINES.length;i++) {
+            var line=VoiceTrack.LINES[i];
+            h.assertTrue(TheXerex.CLIPS.get(i).getId().equals(TheXerex.id("clip_"+line.key())),line.key());
+            int spare=Recording.length(i)*50-(line.to()-line.from());
+            h.assertTrue(spare>=0 && spare<50,"incorrect clip end");
+        }
         h.succeed();
     }
 }

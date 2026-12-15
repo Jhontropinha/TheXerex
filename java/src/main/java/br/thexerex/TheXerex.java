@@ -26,19 +26,30 @@ public final class TheXerex {
     private static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES =
             DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, ID);
     static final RegistryObject<SimpleParticleType> ASH = PARTICLES.register("ash", () -> new SimpleParticleType(false));
+    static final RegistryObject<SimpleParticleType> EMBER = PARTICLES.register("ember", () -> new SimpleParticleType(false));
     static final RegistryObject<EntityType<Visitor>> GATO = visitor("el_gato", 0.72f, 1.75f);
     static final RegistryObject<EntityType<Visitor>> XEREX = visitor("xerex", 0.64f, 1.95f);
-    static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(id("whisper"), () -> "3", "3"::equals, "3"::equals);
+    static final RegistryObject<EntityType<Visitor>> CRAUDE = visitor("craude", 1.04f, 1f);
+    static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(id("whisper"), () -> "4", "4"::equals, "4"::equals);
 
     // Keep the original registrations first for worlds created with V1.0.0.
     static {
         for (Cue cue : Cue.values()) {
-            if (cue.audio) recording(cue.key());
+            if (cue.audio && cue.ordinal() <= Cue.SCARE.ordinal()) recording(cue.key());
         }
     }
     static final RegistryObject<SoundEvent> VOICE = recording("el_gato");
     static final RegistryObject<SoundEvent> POSITIONAL = recording("el_gato_3d");
     static final RegistryObject<SoundEvent> CAVE = recording("el_gato_cave");
+
+    static {
+        for (Cue cue : Cue.values()) if (cue.audio && cue.ordinal() > Cue.SCARE.ordinal()) recording(cue.key());
+    }
+    static final RegistryObject<SoundEvent> CAT_SHOCK = recording("cat_shock");
+    static final RegistryObject<SoundEvent> CRAUDE_SHOCK = recording("craude_shock");
+    static final RegistryObject<SoundEvent> RIFT = recording("rift");
+    static final java.util.List<RegistryObject<SoundEvent>> CLIPS = java.util.Arrays.stream(VoiceTrack.LINES)
+            .map(l -> recording("clip_" + l.key())).toList();
 
     private static RegistryObject<SoundEvent> recording(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(id(name)));
@@ -68,8 +79,10 @@ public final class TheXerex {
                     b.writeBlockPos(s.at());
                     b.writeInt(s.actor());
                     b.writeBoolean(s.cave());
+                    b.writeByte(s.clip());
+                    b.writeInt(s.craude());
                 })
-                .decoder(b -> new Recording.Start(b.readLong(), b.readBlockPos(), b.readInt(), b.readBoolean()))
+                .decoder(b -> new Recording.Start(b.readLong(), b.readBlockPos(), b.readInt(), b.readBoolean(), b.readByte(), b.readInt()))
                 .consumerMainThread((s, ctx) -> VoicePlayer.queue(s)).add();
         CHANNEL.messageBuilder(Recording.Stop.class, 2, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder((s,b) -> b.writeLong(s.tick()))
@@ -79,7 +92,7 @@ public final class TheXerex {
     }
 
     private void attributes(EntityAttributeCreationEvent e) {
-        for (var type : java.util.List.of(GATO, XEREX)) {
+        for (var type : java.util.List.of(GATO, XEREX, CRAUDE)) {
             e.put(type.get(), Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 24)
                     .add(Attributes.MOVEMENT_SPEED, .28).add(Attributes.FOLLOW_RANGE, 42)
                     .add(Attributes.ATTACK_DAMAGE, 3).build());

@@ -24,16 +24,30 @@ import static br.thexerex.Cue.*;
 public final class ClientEffects {
     private static int silence, distortion, flicker, scare, glimpse, sign, disconnect;
     private static BlockPos signAt;
+    private static int echo, knocks, moon, shade, shock;
+    private static net.minecraft.client.multiplayer.ClientLevel scene;
+    private static final String[] FACES = {"face","cat_shock","craude_shock"};
+
+    private static void play(String sound, BlockPos pos, float pitch) {
+        var mc = Minecraft.getInstance();
+        var registered = ForgeRegistries.SOUND_EVENTS.getValue(TheXerex.id(sound));
+        float volume = (float)(Settings.VOLUME.get()*Settings.ATMOSPHERE.get());
+        if (registered!=null && mc.player!=null && volume>0) mc.getSoundManager().play(
+                new SimpleSoundInstance(registered,SoundSource.HOSTILE,volume,pitch,mc.player.getRandom(),pos));
+    }
 
     static void receive(Signal signal) {
         var mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
+        if (scene!=mc.level) { resetEffects(); scene=mc.level; }
         Cue cue = signal.cue();
-        if (VoicePlayer.playing() && (cue.audio || cue == SILENCE || cue == DISCONNECT)) return;
-        if ((cue == SCARE || cue == GLIMPSE) && !Settings.JUMPS.get()) return;
-        if (cue.audio && Settings.VOLUME.get() > 0) {
+        if (VoicePlayer.playing() && (cue.audio || cue == SILENCE || cue == DISCONNECT || cue==SHOCK || cue==CROSS || cue==TRAIL)) return;
+        if ((cue == SCARE || cue == GLIMPSE || cue == SHOCK) && !Settings.JUMPS.get()) return;
+        if (cue == CAVERN || cue == BLACKOUT || cue == STORM) {
+            play(cue.key(), signal.at(),1);
+        } else if (cue != SCARE && cue.audio && Settings.VOLUME.get() > 0) {
             var sound = ForgeRegistries.SOUND_EVENTS.getValue(TheXerex.id(cue.key()));
-            var pos = cue == SCARE ? mc.player.blockPosition() : signal.at();
+            var pos = signal.at();
             if (sound != null) mc.getSoundManager().play(new SimpleSoundInstance(sound, SoundSource.HOSTILE,
                     Settings.VOLUME.get().floatValue(), .93f + mc.player.getRandom().nextFloat()*.14f,
                     mc.player.getRandom(), pos));
@@ -41,8 +55,19 @@ public final class ClientEffects {
         switch (cue) {
             case CRAUDE -> mc.player.sendSystemMessage(Component.translatable("thexerex.craude." + signal.phase()));
             case STORAGE -> mc.player.displayClientMessage(Component.translatable("thexerex.storage"), true);
-            case SCARE -> scare = 14;
-            case GLIMPSE -> glimpse = 10;
+            case SCARE, SHOCK -> {
+                shock=signal.phase()%3;
+                play(shock==0 ? "scare" : FACES[shock],signal.at(),.94f+mc.player.getRandom().nextFloat()*.12f);
+                if (signal.phase()<3) scare=14;
+                else if (signal.phase()<6) glimpse=10;
+            }
+            case TRAIL -> echo=90;
+            case CROSS -> knocks=64;
+            case SHADOW -> { if (Settings.DISTORT.get()) shade=signal.phase()==1?45:27; }
+            case MOON -> { if (Settings.LIGHT.get() && Settings.ATMOSPHERE.get()>0) moon=420; }
+            case VANISH -> play("rift",signal.at(),.93f);
+            case BLACKOUT -> { if (Settings.LIGHT.get()) flicker=51; }
+            case GLIMPSE -> { shock=0; glimpse=10; }
             case DISTORT -> { if (Settings.DISTORT.get()) distortion = 85; }
             case FLICKER -> { if (Settings.LIGHT.get()) flicker = 51; }
             case DISCONNECT -> disconnect = 45;
@@ -70,6 +95,12 @@ public final class ClientEffects {
 
     static void reset() {
         VoicePlayer.reset();
+        resetEffects();
+    }
+
+    private static void resetEffects() {
+        scene = null;
+        echo = knocks = moon = shade = shock = 0;
         silence = distortion = flicker = scare = glimpse = sign = disconnect = 0;
     }
 
@@ -79,6 +110,18 @@ public final class ClientEffects {
         var mc = Minecraft.getInstance();
         while (ClientModels.MENU.consumeClick()) {
             if (mc.player != null && mc.screen == null) mc.setScreen(new HorrorScreen(null));
+        }
+        if (scene!=null && (mc.level!=scene || mc.player==null || !mc.player.isAlive())) resetEffects();
+        if (moon>0) moon--;
+        if (shade>0) shade--;
+        if (VoicePlayer.playing()) echo=knocks=0;
+        if (echo>0 && --echo%23==0 && mc.player!=null) {
+            Vec3 back=Vec3.directionFromRotation(0,mc.player.getYRot()).scale(-2);
+            play("steps",BlockPos.containing(mc.player.position().add(back)),.88f+echo*.002f);
+        }
+        if (knocks>0 && --knocks%28==0 && mc.player!=null) {
+            Vec3 side=Vec3.directionFromRotation(0,mc.player.getYRot()+(knocks==28 ? 90 : -90)).scale(4);
+            play("knock",BlockPos.containing(mc.player.position().add(side)),.8f+knocks*.006f);
         }
         if (silence > 0) silence--;
         if (distortion > 0) distortion--;
@@ -96,7 +139,7 @@ public final class ClientEffects {
 
     @SubscribeEvent
     public static void overlay(RenderGuiEvent.Post event) {
-        if (flicker + distortion + disconnect + scare + glimpse == 0 && !VoicePlayer.playing()) return;
+        if (flicker + distortion + disconnect + scare + glimpse + shade == 0 && !VoicePlayer.playing()) return;
         var g = event.getGuiGraphics();
         var mc = Minecraft.getInstance();
         int w = g.guiWidth(), h = g.guiHeight();
@@ -133,14 +176,46 @@ public final class ClientEffects {
             g.drawCenteredString(mc.font, Component.translatable("thexerex.lost"), w/2,h/2-14,0xffffff);
             g.drawCenteredString(mc.font, Component.translatable("thexerex.reason"), w/2,h/2+4,0xc38b7c);
         }
-        if (scare > 0 || glimpse > 0) {
+        if (shade>0 && Settings.ATMOSPHERE.get()>0) {
+            int x=(w+h/2)*shade/45-h/2;
+            RenderSystem.enableBlend();
+            g.setColor(1,1,1,Settings.ATMOSPHERE.get().floatValue()*.64f);
+            g.blit(TheXerex.id("textures/gui/shadow.png"),x,h/5,h/2,h,0,0,256,256,256,256);
+            g.setColor(1,1,1,1);
+            RenderSystem.disableBlend();
+        }
+        if (Settings.JUMPS.get() && (scare > 0 || glimpse > 0)) {
             int size = scare > 0 ? h * (44 - scare) / 28 : h / 2;
             if (scare > 0) g.fill(0,0,w,h,0xff080609);
             RenderSystem.enableBlend();
-            g.blit(TheXerex.id("textures/gui/face.png"), scare > 0 ? (w-size)/2 : w-size*2/3,
+            g.blit(TheXerex.id("textures/gui/"+FACES[shock]+".png"), scare > 0 ? (w-size)/2 : w-size*2/3,
                     (h-size)/2, size,size,0,0,256,256,256,256);
             RenderSystem.disableBlend();
         }
+    }
+
+    @SubscribeEvent
+    public static void sky(RenderLevelStageEvent e) {
+        if (moon<=0 || !Settings.LIGHT.get() || e.getStage()!=RenderLevelStageEvent.Stage.AFTER_SKY) return;
+        var mc=Minecraft.getInstance();
+        if (mc.level==null || !mc.level.isNight()) return;
+        double angle=mc.level.getSunAngle(e.getPartialTick());
+        var stack=e.getPoseStack();
+        stack.pushPose();
+        stack.translate(64*Math.sin(angle),-64*Math.cos(angle),0);
+        stack.mulPose(e.getCamera().rotation());
+        var buffers=mc.renderBuffers().bufferSource();
+        var type=net.minecraft.client.renderer.RenderType.entityTranslucent(TheXerex.id("textures/gui/moon.png"));
+        var v=buffers.getBuffer(type);
+        int alpha=(int)(Math.min(1,Math.min(moon,420-moon)/30.)*255*Settings.ATMOSPHERE.get());
+        for (int i=0;i<4;i++) {
+            int u=i==1 || i==2 ? 1:0, y=i<2 ? 1:0;
+            v.vertex(stack.last().pose(),(u*2-1)*13,(1-y*2)*13,0).color(255,255,255,alpha)
+                    .uv(u,y).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT)
+                    .normal(stack.last().normal(),0,0,1).endVertex();
+        }
+        buffers.endBatch(type);
+        stack.popPose();
     }
 
     // A world-space inscription. No fake block updates or changes to collision.

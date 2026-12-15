@@ -27,7 +27,7 @@ public final class VoicePlayer extends AbstractTickableSoundInstance {
     private VoiceTrack.Line line;
 
     private VoicePlayer(Recording.Start signal, ClientLevel level, boolean spatial) {
-        super((!spatial ? TheXerex.VOICE : signal.cave() ? TheXerex.CAVE : TheXerex.POSITIONAL).get(),
+        super((signal.clip() >= 0 ? TheXerex.CLIPS.get(signal.clip()) : !spatial ? TheXerex.VOICE : signal.cave() ? TheXerex.CAVE : TheXerex.POSITIONAL).get(),
                 SoundSource.VOICE, RandomSource.create());
         this.signal = signal;
         world = level;
@@ -42,6 +42,7 @@ public final class VoicePlayer extends AbstractTickableSoundInstance {
 
     static void queue(Recording.Start signal) {
         var mc = Minecraft.getInstance();
+        if (signal.clip() < -1 || signal.clip() >= VoiceTrack.LINES.length || signal.clip() >= 0 && !Settings.LISTEN.get()) return;
         if (mc.player == null || !mc.player.isAlive() || signal.tick() <= lastStart) return;
         var level = mc.level;
         if (level == null || current != null || !Settings.VOICE.get()) return;
@@ -72,7 +73,7 @@ public final class VoicePlayer extends AbstractTickableSoundInstance {
     public static void update(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END || current == null) return;
         var mc = Minecraft.getInstance();
-        if (mc.level != current.world || mc.player == null || !mc.player.isAlive() || mc.player.isSpectator() || !Settings.VOICE.get()) {
+        if (mc.level != current.world || mc.player == null || !mc.player.isAlive() || mc.player.isSpectator() || !Settings.VOICE.get() || current.signal.clip() >= 0 && !Settings.LISTEN.get()) {
             clear();
             return;
         }
@@ -100,6 +101,10 @@ public final class VoicePlayer extends AbstractTickableSoundInstance {
         int sample = AL10.alGetSourcei(source, AL11.AL_SAMPLE_OFFSET);
         if (sample < 0 || sample >= Recording.SAMPLES) return;
         int ms = (int)(sample * 1000L / 44100);
+        if (current.signal.clip() >= 0) {
+            var clip=VoiceTrack.LINES[current.signal.clip()];
+            ms=Math.min(clip.to()-1,ms+clip.from());
+        }
         if (ms < current.ms) return;
         current.ms = ms;
         current.line = VoiceTrack.at(current.ms);
@@ -126,6 +131,14 @@ public final class VoicePlayer extends AbstractTickableSoundInstance {
         if (current == null || current.line == null || !current.line.gato()
                 || entity.getId() != current.signal.actor() || !Settings.SYNC.get()) return 0;
         return VoiceTrack.energy(current.ms);
+    }
+
+    static void answer(Visitor v, software.bernie.geckolib.cache.object.GeoBone head) {
+        if (current == null || !Settings.SYNC.get() || current.line == null || v.getId() != current.signal.craude()) return;
+        float power = VoiceTrack.energy(current.ms);
+        float tilt = current.line.gato() ? -.25f * accent() : .34f*power;
+        head.setRotX(head.getRotX() + (v.lost() ? -tilt : tilt));
+        head.setRotZ(head.getRotZ() + power*(v.lost() ? .23f : .06f));
     }
 
     static float accent() {

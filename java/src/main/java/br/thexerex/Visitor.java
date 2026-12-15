@@ -29,6 +29,16 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
     private static final int[] HEIGHTS = {0, -1, 1, -2, 2, -3, 3};
     private BlockPos lastGoal;
     private int repathAt;
+    private static final EntityDataAccessor<Integer> POSE = SynchedEntityData.defineId(Visitor.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> LOST = SynchedEntityData.defineId(Visitor.class, EntityDataSerializers.BOOLEAN);
+    private static final RawAnimation[] ACTS = java.util.Arrays.stream(new String[]{
+            "idle","walk","run","hop","watch","curious","greet","gato","fear","reply","vanish","corrupt"
+    }).map(name -> name.equals("vanish") ? RawAnimation.begin().thenPlayAndHold(name) :
+            RawAnimation.begin().thenLoop(name)).toArray(RawAnimation[]::new);
+    private int greeting, vanishAt, resumeAt;
+    private int friendId=-1, catId=-1, xId=-1;
+    private Visitor actor(int id) { return id>=0 && level().getEntity(id) instanceof Visitor v && v.isAlive() ? v : null; }
+    private boolean warned;
     private UUID witness;
     private long performingUntil;
     private Cue encounter;
@@ -49,8 +59,12 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
     @Override protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(STAGE, 1);
+        entityData.define(POSE, 0);
+        entityData.define(LOST, false);
     }
     int day() { return entityData.get(STAGE); }
+    boolean craude() { return getType() == TheXerex.CRAUDE.get(); }
+    boolean lost() { return entityData.get(LOST); }
     boolean xerex() { return getType() == TheXerex.XEREX.get(); }
 
     @Override public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getAddEntityPacket() {
@@ -65,46 +79,75 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
         return spawn(p, day, CAT, null, true);
     }
 
+    static java.util.List<Visitor> near(ServerPlayer p) {
+        return p.serverLevel().getEntitiesOfClass(Visitor.class,p.getBoundingBox().inflate(52),
+                v -> v.isAlive() && p.getUUID().equals(v.witness));
+    }
+
+    static Visitor companion(ServerPlayer p,int day,Cue cue) {
+        if (!Settings.COMPANION.get()) return null;
+        return spawn(p,day,cue,null,false);
+    }
+
     boolean canSpeak() {
-        return !xerex() && level().getGameTime() >= performingUntil;
+        return !xerex() && !craude() && level().getGameTime() >= performingUntil;
     }
 
     void performUntil(long tick) {
         performingUntil = tick;
-        lifespan = Math.max(lifespan, tickCount + (int)(tick - level().getGameTime()));
+        lifespan = Math.max(lifespan, tickCount + (int)(tick - level().getGameTime()) + 20);
     }
 
     private static Visitor spawn(ServerPlayer p, int day, Cue cue, BlockPos window, boolean recording) {
         ServerLevel level = p.serverLevel();
         double frequency = Settings.FREQUENCY.get();
         if (frequency == 0 || p.getRandom().nextDouble() >= Math.min(1, frequency)) return null;
-        if (!level.getEntitiesOfClass(Visitor.class, p.getBoundingBox().inflate(48),
-                v -> p.getUUID().equals(v.witness)).isEmpty()) return null;
-        boolean cat = cue == CAT || cue == QUESTION || cue == WINDOW && day < 3;
-        Visitor v = (cat ? TheXerex.GATO : TheXerex.XEREX).get().create(level);
+        boolean friend = cue == CRAUDE || cue == HOME || cue == VIGIL;
+        boolean cat = cue == CAT || cue == GROVE || cue == SEARCH || cue == QUESTION || cue == WINDOW && day < 3;
+        var type = (friend ? TheXerex.CRAUDE : cat ? TheXerex.GATO : TheXerex.XEREX).get();
+        if (near(p).stream().anyMatch(v -> v.getType() == type)) return null;
+        Visitor v = type.create(level);
         if (v == null) return null;
         v.witness = p.getUUID();
         v.encounter = cue;
         v.entityData.set(STAGE, day);
+        v.entityData.set(LOST,friend && day >= 4 && Settings.CORRUPT.get() && v.random.nextDouble() < (day == 4 ? .27 : .56));
+        if (cue == SEARCH || cue == TRIAD) v.greeting=80;
         v.lifespan = switch (cue) {
             case WINDOW -> 140;
             case SILHOUETTE -> 85;
             case HUNT -> 1100;
+            case VIGIL -> 1500;
+            case ROOF -> 340;
             default -> day < 3 ? 900 : 420 + v.random.nextInt(400);
         };
-        for (int i = 0; i < (window == null ? 22 : 1); i++) {
+        var memory = Progress.data(p);
+        BlockPos familiar = Settings.ADAPT.get() && !cat && !friend && cue != ROOF
+                && level.dimension().location().toString().equals(memory.getString("region"))
+                ? Memory.familiar(memory,p.blockPosition(),cue==MINE) : null;
+        for (int i = 0; i < (window == null ? 18 : 1); i++) {
             double distance = cue == SILHOUETTE ? 15 + v.random.nextInt(9) : 4 + v.random.nextInt(day < 3 ? 5 : 10);
+            if (friend) distance = 2.8+v.random.nextDouble()*3;
             Vec3 direction = Vec3.directionFromRotation(0, p.getYRot() + (i < 8 ? v.random.nextInt(88)-44 : v.random.nextInt(360)));
             if (cue == MINE || day >= 4 && i < 4) direction = direction.reverse();
             BlockPos spot = window != null ? window : BlockPos.containing(p.position().add(direction.scale(distance)));
+            if (i == 0 && familiar != null && window == null) spot = familiar;
             if (!level.hasChunkAt(spot) || !level.getWorldBorder().isWithinBounds(spot)) continue;
-            if (cue == SILHOUETTE && i < 16 && !nearTree(level, spot)) continue;
+            if (cue == ROOF) {
+                if (!level.dimensionType().hasSkyLight()) continue;
+                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,spot.getX(),spot.getZ());
+                if (y < p.getY()+3 || y > p.getY()+14) continue;
+                spot = new BlockPos(spot.getX(),y,spot.getZ());
+                if (!roof(level,spot.below())) continue;
+            }
+            if ((cue == GROVE || cue == SILHOUETTE && i < 12) && !nearTree(level, spot)) continue;
             for (int dy : HEIGHTS) {
                 BlockPos feet = spot.above(dy);
+                if (cue == ROOF && dy != 0 || cue == HOME && level.canSeeSky(feet)) continue;
                 if (!level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), net.minecraft.core.Direction.UP)
                         || !level.getFluidState(feet).isEmpty()) continue;
                 v.moveTo(feet.getX()+.5, feet.getY(), feet.getZ()+.5, p.getYRot()+180, 0);
-                if (!level.noCollision(v) || v.distanceToSqr(p) < 4 || window == null && !p.hasLineOfSight(v)) continue;
+                if (!level.noCollision(v) || v.distanceToSqr(p) < 4 || window == null && cue != ROOF && (cat || friend || i > 2) && !p.hasLineOfSight(v)) continue;
                 if (!level.addFreshEntity(v)) return null;
                 if (!recording && (cue == QUESTION || cue == CAT && day <= 2)) v.speak(p);
                 if (cue == HUNT) HUNT.send(p, feet, day);
@@ -112,6 +155,13 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
             }
         }
         return null;
+    }
+
+    static boolean roof(Level level,BlockPos pos) {
+        var state = level.getBlockState(pos);
+        return state.is(BlockTags.PLANKS) || state.is(BlockTags.SLABS) || state.is(BlockTags.STAIRS)
+                || state.is(net.minecraft.world.level.block.Blocks.STONE_BRICKS)
+                || state.is(net.minecraft.world.level.block.Blocks.BRICKS) || state.is(net.minecraft.world.level.block.Blocks.COBBLESTONE);
     }
 
     private static boolean nearTree(Level level, BlockPos pos) {
@@ -131,6 +181,12 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
     @Override protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (xerex() || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (player instanceof ServerPlayer p && p.getUUID().equals(witness) && tickCount >= nextLine) {
+            if (craude()) {
+                greeting=tickCount+40;
+                nextLine=tickCount+90;
+                p.sendSystemMessage(Component.translatable("thexerex.note."+random.nextInt(3)));
+                return InteractionResult.SUCCESS;
+            }
             speak(p);
             if (day() >= 3) startled = true;
         }
@@ -147,6 +203,56 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
         discard();
     }
 
+    private void act(int pose) { entityData.set(POSE,pose); }
+
+    private void companionAI(ServerPlayer p, Visitor cat, Visitor x) {
+        if (!Settings.COMPANION.get()) { discard(); return; }
+        if (!Settings.CORRUPT.get()) entityData.set(LOST,false);
+        if (vanishAt>0) {
+            if (tickCount>=vanishAt) vanish();
+            return;
+        }
+        boolean fear = x!=null && distanceToSqr(x)<225;
+        if (tickCount >= lifespan-18 && level().getGameTime() >= performingUntil || fear && warned && distanceToSqr(x)<20 && tickCount>greeting) {
+            act(10);
+            vanishAt = tickCount+15;
+            return;
+        }
+        if (lost() && tickCount%15==0) ((ServerLevel)level()).sendParticles(TheXerex.EMBER.get(),
+                getX(),getY()+.7,getZ(),2,.2,.12,.2,.01);
+        if (fear || encounter==VIGIL || p.getPersistentData().contains(Recording.ACTIVE) || distanceToSqr(p)<=10)
+            getNavigation().stop();
+        if (fear) {
+            if (!warned) {
+                if (!lost()) p.sendSystemMessage(Component.translatable("thexerex.note.3"));
+                warned = true;
+                greeting = tickCount+45;
+            }
+            getLookControl().setLookAt(x,60,45);
+            act(lost() ? 11 : 8);
+            return;
+        }
+        if (cat != null) getLookControl().setLookAt(cat,50,45);
+        var line = Recording.line(p);
+        if (line != null) { act(lost() ? 11 : line.gato() ? 7 : 9); return; }
+        if (encounter == VIGIL || p.getPersistentData().contains(Recording.ACTIVE)) { act(4); return; }
+        if (tickCount<greeting) { act(6); return; }
+        if (lost() && tickCount%90<40) {
+            act(11);
+            if (tickCount%90==5) hideFrom(p);
+            return;
+        }
+        double dist = distanceToSqr(p);
+        if (dist>10 && tickCount%160<125) {
+            boolean run = dist>68;
+            navigate(p,run ? 1.16 : .64);
+            act(run ? 2 : 1);
+        } else if (tickCount%140<15) {
+            if (onGround() && tickCount%140==5) getJumpControl().jump();
+            act(3);
+        } else act(cat!=null ? 7 : tickCount%100 < 40 ? 5 : 0);
+    }
+
     @Override protected void customServerAiStep() {
         if (tickCount % 5 != 0) return;
         if (witness == null || !(level().getPlayerByUUID(witness) instanceof ServerPlayer p)
@@ -155,15 +261,36 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
             return;
         }
         getLookControl().setLookAt(p, 45, 40);
+        Visitor cat=actor(catId), friend=actor(friendId), x=actor(xId);
+        if (tickCount%20==0) for (Visitor other : near(p)) {
+            if (other==this) continue;
+            if (other.craude()) friend=other;
+            else if (other.xerex()) x=other;
+            else cat=other;
+        }
+        friendId=friend==null?-1:friend.getId();
+        catId=cat==null?-1:cat.getId();
+        xId=x==null?-1:x.getId();
+        if (craude()) { companionAI(p,cat,x); return; }
+        if (friend!=null && (!xerex() || !isAggressive()) && (xerex() || tickCount%160<80 || p.getPersistentData().contains(Recording.ACTIVE))) {
+            getLookControl().setLookAt(friend,55,35);
+            if (encounter==SEARCH && tickCount<110 && distanceToSqr(friend)>6) getNavigation().moveTo(friend,.67);
+        } else if (xerex() && cat!=null && !isAggressive()) getLookControl().setLookAt(cat,55,40);
+        if (p.getPersistentData().contains(Recording.ACTIVE) || encounter==SEARCH && tickCount<110) {
+            if (encounter!=SEARCH || tickCount>=110) getNavigation().stop();
+            setAggressive(false);
+            setSprinting(false);
+            return;
+        }
         boolean facing = p.getLookAngle().dot(getEyePosition().subtract(p.getEyePosition()).normalize()) > .93;
         boolean visible = (facing || distanceToSqr(p) < 5) && hasLineOfSight(p);
         boolean watched = facing && visible;
         gaze = watched ? gaze + 5 : 0;
-        if (encounter == WINDOW || encounter == SILHOUETTE) {
+        if (encounter == WINDOW || encounter == SILHOUETTE || encounter == ROOF || encounter == DOOR || encounter == GROVE) {
             if (level().getGameTime() >= performingUntil && (gaze >= 20 || distanceToSqr(p) < 9)) vanish();
             return;
         }
-        boolean hostile = day() >= 4 && !p.isCreative() && level().getDifficulty() != Difficulty.PEACEFUL;
+        boolean hostile = Settings.PURSUIT.get()>0 && day() >= 4 && !p.isCreative() && level().getDifficulty() != Difficulty.PEACEFUL;
         if (!hostile && (startled || day() >= 3 && gaze >= 35 && level().getGameTime() >= performingUntil)) {
             vanish();
             return;
@@ -171,11 +298,23 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
         if (tickCount % 10 != 0) return;
         double dist = distanceToSqr(p);
         if (tickCount < hidingUntil && !startled) return;
+        if (xerex() && watched && dist > 7 && (gaze < 45 || encounter != HUNT)) {
+            getNavigation().stop();
+            if (gaze>80 && random.nextBoolean()) vanish();
+            return;
+        }
+        if (tickCount<resumeAt) return;
+        if (xerex() && !watched && !isAggressive() && dist>30 && dist<196 && tickCount%80==0
+                && random.nextFloat()<.28f && hideFrom(p)) {
+            hidingUntil=tickCount+60;
+            return;
+        }
         if (hostile && tickCount > 65 && pursueUntil <= tickCount && tickCount % 40 == 0) {
             int darkness = Progress.data(p).getInt("dark");
             double chance = .12 + Math.min(day()-4, 6)*.045 + darkness*.002
                     + (level().isNight() ? .12 : 0) + (p.isSprinting() ? .15 : 0);
-            if (startled || encounter == HUNT || random.nextDouble() < chance * Settings.INTENSITY.get()) {
+            chance += Memory.pressure(Progress.data(p),level().isNight());
+            if (random.nextDouble() < Settings.PURSUIT.get() * (startled || encounter == HUNT ? 1 : chance * Settings.INTENSITY.get())) {
                 pursueUntil = tickCount + 80 + random.nextInt(200);
                 startled = false;
             } else if (xerex() && gaze >= 50) {
@@ -187,12 +326,23 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
         boolean chasing = tickCount < pursueUntil;
         setAggressive(chasing);
         setSprinting(chasing || day() <= 2 && dist > 100);
+        if (chasing && dist>16 && tickCount%40==0 && random.nextFloat()<.22f) {
+            resumeAt=tickCount+60+random.nextInt(80);
+            pursueUntil=resumeAt+120;
+            setAggressive(false);
+            getNavigation().stop();
+            return;
+        }
         if (chasing) {
+            if (p.isSprinting() && Settings.ADAPT.get() && tickCount%20==0) {
+                var tag=Progress.data(p);
+                tag.putInt("flight",Math.min(20,tag.getInt("flight")+2));
+            }
             if (dist < 5 && visible && tickCount >= nextAttack) {
                 nextAttack = tickCount + 34;
                 p.hurt(damageSources().mobAttack(this), (float)((xerex() ? 4 : 3) * Settings.DIFFICULTY.get()));
                 if (!triedScare && day() >= 5 && random.nextDouble() < Settings.SCARES.get()) {
-                    SCARE.send(p, blockPosition(), day());
+                    SCARE.send(p, blockPosition(), (xerex()?0:1) + (watched ? 0 : 3));
                 }
                 triedScare = true;
                 if (random.nextBoolean()) pursueUntil = tickCount;
@@ -235,7 +385,7 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
 
     @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, 4, state ->
-                state.setAndContinue(isAggressive() ? CHASE : isSprinting() ? RUN : state.isMoving() ? WALK : WATCH)));
+                state.setAndContinue(craude() ? ACTS[entityData.get(POSE)] : isAggressive() ? CHASE : isSprinting() ? RUN : state.isMoving() ? WALK : WATCH)));
     }
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
 }

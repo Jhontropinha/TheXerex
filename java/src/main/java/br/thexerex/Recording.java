@@ -15,7 +15,51 @@ final class Recording {
     // First high-energy onset after the long break, measured at 33.95 s.
     static final int REVEAL = 679;
     record Stop(long tick) {}
-    record Start(long tick, BlockPos at, int actor, boolean cave) {}
+    record Start(long tick, BlockPos at, int actor, boolean cave, int clip, int craude) {
+        Start(long tick, BlockPos at, int actor, boolean cave) { this(tick, at, actor, cave, -1, -1); }
+    }
+
+    static int length(int clip) {
+        if (clip < 0) return TICKS;
+        var line = VoiceTrack.LINES[clip];
+        return (line.to()-line.from()+49)/50;
+    }
+
+    static VoiceTrack.Line line(ServerPlayer p) {
+        var root = p.getPersistentData();
+        if (!root.contains(ACTIVE)) return null;
+        var tag = root.getCompound(ACTIVE);
+        int clip = tag.getInt("clip");
+        long dt = p.level().getGameTime() - tag.getLong("start");
+        if (dt < 0 || clip >= VoiceTrack.LINES.length || dt >= length(clip)) return null;
+        return clip < 0 ? VoiceTrack.at((int)dt*50) : VoiceTrack.LINES[clip];
+    }
+
+    static boolean fragment(ServerPlayer p, int day, boolean empty) {
+        if (!Settings.CLIPS.get() || !Settings.RECORDING.get() || p.getPersistentData().contains(ACTIVE)) return false;
+        var tag = Progress.data(p);
+        if (tag.getInt("fragmentWait") > 0 || tag.contains("voiceWait") && tag.getInt("voiceWait") <= 36) return false;
+        var cast = Visitor.near(p);
+        if (empty && !cast.isEmpty()) return false;
+        Visitor cat = cast.stream().filter(Visitor::canSpeak).findFirst().orElse(null);
+        Visitor friend = cast.stream().filter(Visitor::craude).findFirst().orElse(null);
+        int clip = p.getRandom().nextInt(VoiceTrack.LINES.length);
+        for (int i = 0; i < VoiceTrack.LINES.length; i++) {
+            var line = VoiceTrack.LINES[clip];
+            if ((!tag.contains("lastClip") || clip != tag.getInt("lastClip")) && (day >= 4 || clip < 10)
+                    && (empty || (cat == null && friend == null) || (line.gato() ? cat != null : friend != null))) break;
+            clip = (clip+1)%VoiceTrack.LINES.length;
+        }
+        long start = p.level().getGameTime()+30;
+        Visitor speaker = VoiceTrack.LINES[clip].gato() ? cat : friend;
+        Vec3 back = Vec3.directionFromRotation(0,p.getYRot()).scale(4);
+        var pos = speaker == null ? BlockPos.containing(p.getEyePosition().subtract(back)) : speaker.blockPosition();
+        begin(p,day,new Start(start,pos,speaker == null ? -1 : speaker.getId(),false,clip,
+                friend == null ? -1 : friend.getId()),false);
+        tag.putInt("fragmentWait",120 + p.getRandom().nextInt(180));
+        tag.putInt("lastClip",clip);
+        return true;
+    }
 
     static int latencyTicks(int roundTripMs) {
         return Math.min(15, Math.max(0, (roundTripMs + 50) / 100));
@@ -42,10 +86,12 @@ final class Recording {
         if (!root.contains(ACTIVE)) return false;
         var active = root.getCompound(ACTIVE);
         long elapsed = p.level().getGameTime() - active.getLong("start");
-        if (!Settings.RECORDING.get()) {
+        int clip = active.getInt("clip");
+        boolean stop = !Settings.RECORDING.get() || clip >= VoiceTrack.LINES.length || clip >= 0 && !Settings.CLIPS.get();
+        if (stop) {
             TheXerex.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Stop(active.getLong("start")));
         }
-        if (elapsed >= TICKS || !Settings.RECORDING.get()) {
+        if (stop || elapsed >= length(clip)) {
             root.remove(ACTIVE);
             return false;
         }
@@ -71,7 +117,7 @@ final class Recording {
         if (!ready(data, min, max)) return false;
 
         var level = p.serverLevel();
-        var nearby = level.getEntitiesOfClass(Visitor.class, p.getBoundingBox().inflate(20), Visitor::isAlive);
+        var nearby = Visitor.near(p);
         boolean covered = !level.canSeeSky(p.blockPosition());
         boolean cave = covered && p.getY() < level.getSeaLevel();
         boolean alone = level.players().stream().noneMatch(q -> q != p && !q.isSpectator() && p.distanceToSqr(q) < 1024);
@@ -83,13 +129,16 @@ final class Recording {
         long start = level.getGameTime() + 30;
         Visitor actor = nearby.stream().filter(Visitor::canSpeak)
                 .min(Comparator.comparingDouble(p::distanceToSqr)).orElse(null);
-        if (nearby.isEmpty() && Settings.enabled(Cue.CAT) && p.getRandom().nextBoolean()) {
+        if (actor == null && Settings.enabled(Cue.CAT) && p.getRandom().nextBoolean()) {
             actor = Visitor.speaker(p, day);
         }
+        Visitor friend = nearby.stream().filter(Visitor::craude).findFirst().orElse(null);
+        if (friend == null && p.getRandom().nextInt(3) != 0) friend = Visitor.companion(p,day,Cue.CRAUDE);
         if (actor != null) actor.performUntil(start + TICKS);
+        if (friend != null) friend.performUntil(start + TICKS);
         Vec3 behind = Vec3.directionFromRotation(0, p.getYRot()).scale(3 + p.getRandom().nextInt(4));
         BlockPos at = actor != null ? actor.blockPosition() : BlockPos.containing(p.getEyePosition().subtract(behind));
-        Start signal = new Start(start, at, actor == null ? -1 : actor.getId(), cave);
+        Start signal = new Start(start, at, actor == null ? -1 : actor.getId(), cave, -1, friend == null ? -1 : friend.getId());
         begin(p, day, signal, day >= 3 && p.getRandom().nextBoolean());
         for (ServerPlayer other : level.players()) {
             if (other == p || !other.isAlive() || other.isSpectator() || other.isSleeping()
@@ -104,9 +153,13 @@ final class Recording {
         CompoundTag state = new CompoundTag();
         state.putLong("start", signal.tick());
         state.putInt("day", day);
+        state.putInt("clip", signal.clip());
         state.putBoolean("reveal", reveal);
         player.getPersistentData().put(ACTIVE, state);
-        reset(Progress.data(player), player);
+        if (signal.clip() < 0) {
+            reset(Progress.data(player), player);
+            Progress.data(player).putInt("fragmentWait",120);
+        }
         TheXerex.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), signal);
     }
 }

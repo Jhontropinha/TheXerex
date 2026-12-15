@@ -16,6 +16,13 @@ final class Settings {
     static final IntValue MAX_MINUTES = server.defineInRange("memeMaxMinutes", 25, 1, 240);
     static final DoubleValue RATE = server.comment("Higher values favor shorter waits within the configured range.")
             .defineInRange("memeFrequency", 1., .1, 5.);
+    static final BooleanValue ADAPT = server.define("adaptiveAI", true);
+    static final BooleanValue COMPANION = server.define("companion", true);
+    static final BooleanValue CORRUPT = server.define("corruption", true);
+    static final BooleanValue CLIPS = server.define("clips", true);
+    static final DoubleValue RARE = server.defineInRange("rareRate", 1., 0., 4.);
+    static final DoubleValue TENSION = server.defineInRange("tension", 1., 0., 3.);
+    static final DoubleValue PURSUIT = server.defineInRange("pursuit", 1., 0., 3.);
     static final EnumMap<Cue, BooleanValue> events = new EnumMap<>(Cue.class);
     static {
         server.push("events");
@@ -38,5 +45,7 @@ final class Settings {
     static final BooleanValue SYNC = client.define("memeEntitySync", true);
     static final BooleanValue CAPTIONS = client.define("memeSubtitles", true);
     static final BooleanValue EFFECTS = client.define("memeVisualEffects", true);
+    static final BooleanValue LISTEN = client.define("listenClips", true);
+    static final DoubleValue ATMOSPHERE = client.defineInRange("atmosphere", .75, 0., 1.);
     static final ForgeConfigSpec CLIENT = client.build();
 }

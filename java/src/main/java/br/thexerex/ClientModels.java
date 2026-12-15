@@ -29,6 +29,7 @@ public final class ClientModels {
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(TheXerex.CRAUDE.get(), Renderer::new);
         event.registerEntityRenderer(TheXerex.GATO.get(), Renderer::new);
         event.registerEntityRenderer(TheXerex.XEREX.get(), Renderer::new);
     }
@@ -46,11 +47,16 @@ public final class ClientModels {
                 software.bernie.geckolib.core.animation.AnimationState<Visitor> state) {
             super.setCustomAnimations(v, id, state);
             var head = getBone("head").orElse(null);
+            if (v.craude()) {
+                if (head != null) VoicePlayer.answer(v, head);
+                return;
+            }
             var jaw = getBone("jaw").orElse(null);
             if (head != null && jaw != null) VoicePlayer.animate(v, head, jaw);
         }
 
         private String variant(Visitor v) {
+            if (v.craude()) return v.lost() ? "craude_lost" : "craude";
             if (v.xerex()) return v.day() == 2 ? "shadow" : "xerex";
             return v.day() >= 5 ? "hollow" : v.day() == 4 ? "cracked" : "gato";
         }
@@ -61,12 +67,14 @@ public final class ClientModels {
             return TheXerex.id("geo/" + (v.xerex() ? "xerex" : variant(v)) + ".geo.json");
         }
         @Override public ResourceLocation getAnimationResource(Visitor v) {
-            return TheXerex.id("animations/" + (v.xerex() ? "xerex" : "gato") + ".animation.json");
+            return TheXerex.id("animations/" + (v.craude() ? "craude" : v.xerex() ? "xerex" : "gato") + ".animation.json");
         }
     }
 
     @SubscribeEvent
     public static void particles(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(TheXerex.EMBER.get(), sprites -> (type, level, x,y,z,dx,dy,dz) ->
+                new Ash(level, x,y,z,dx,dy,dz,sprites));
         event.registerSpriteSet(TheXerex.ASH.get(), sprites -> (type, level, x, y, z, dx, dy, dz) ->
                 new Ash(level, x,y,z,dx,dy,dz,sprites));
     }

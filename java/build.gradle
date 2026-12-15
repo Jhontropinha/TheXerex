@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'br.thexerex'
-version = '1.1.0'
+version = '1.2.0'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
@@ -79,11 +79,14 @@ tasks.register('verifyAssets') {
                 (0..<pixels.width).any { x -> (pixels.getRGB(x,y) >>> 24) > 0 }
             } : "Empty texture: $texture"
         }
-        ['gato', 'cracked', 'hollow', 'xerex'].each { model ->
+        ['gato', 'cracked', 'hollow', 'xerex', 'craude', 'craude_lost'].each { model ->
             def geometry = parse("geo/${model}.geo.json")['minecraft:geometry'][0]
-            assert geometry.bones.name.contains('jaw')
-            def animations = parse("animations/${model == 'xerex' ? 'xerex' : 'gato'}.animation.json").animations
-            assert animations.keySet().containsAll(['watch','walk','run','chase'])
+            def friend = model.startsWith('craude')
+            assert geometry.bones.name.contains(friend ? 'leftarm' : 'jaw')
+            def animations = parse("animations/${friend ? 'craude' : model == 'xerex' ? 'xerex' : 'gato'}.animation.json").animations
+            assert animations.keySet().containsAll(friend ?
+                    ['idle','walk','run','hop','watch','curious','greet','gato','fear','reply','vanish','corrupt'] :
+                    ['watch','walk','run','chase'])
             animations.values().each { assert geometry.bones.name.containsAll(it.bones.keySet()) }
             def image = javax.imageio.ImageIO.read(new File(assets, "textures/entity/${model}.png"))
             assert image.width == geometry.description.texture_width
@@ -104,4 +107,5 @@ tasks.register('packageMod', Zip) {
     from(tasks.jar.archiveFile)
     from('../README.md') { rename { 'INSTALACAO.md' } }
     from('../cover.png')
+    from('../media') { into 'media' }
 }

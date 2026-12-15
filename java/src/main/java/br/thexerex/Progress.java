@@ -23,6 +23,10 @@ final class Progress {
         return 1 + (int)(lived / 24000);
     }
 
+    static int rareDelay(double rate,double roll) {
+        return rate <= 0 ? Integer.MAX_VALUE : Math.max(1200,(int)((4500+roll*9000)/rate));
+    }
+
     static int cooldown(int day, int darkness, int visits, double intensity, double noise) {
         double seconds = 182 / Math.min(5., Math.sqrt(day)) - Math.min(40, day * 3)
                 - darkness * .13 + Math.min(30, visits * 5);
