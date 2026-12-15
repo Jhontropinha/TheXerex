@@ -22,6 +22,8 @@ jobs:
             java/*.gradle
             java/gradle.properties
             java/gradle/wrapper/gradle-wrapper.properties
+      - name: Check shared room layouts and both native structure formats
+        run: python3 ../tools/structures.py --check
       - name: Run Minecraft GameTests
         run: ./gradlew -PgameTests runGameTestServer -x downloadAssets
       - name: Validate assets and build without test fixtures
@@ -39,7 +41,11 @@ jobs:
           grep -Fxq 'assets/thexerex/geo/craude.geo.json' build/entries
           grep -Fxq 'assets/thexerex/geo/craude_lost.geo.json' build/entries
           test "$(grep -c '^assets/thexerex/sounds/clip_.*[.]ogg$' build/entries)" = 18
-          if grep -Eq 'HauntingTests|Smoke[.]class|room[.]nbt' build/entries; then exit 1; fi
+          test "$(grep -c '^data/thexerex/advancements/.*[.]json$' build/entries)" = 6
+          test "$(grep -c '^data/thexerex/structures/.*[.]nbt$' build/entries)" = 4
+          test "$(grep -c '^assets/thexerex/models/item/.*[.]json$' build/entries)" = 5
+          test "$(grep -c '^assets/thexerex/sounds/case_.*[.]ogg$' build/entries)" = 6
+          if grep -Eq 'HauntingTests|CaseTests|Smoke[.]class|room[.]nbt' build/entries; then exit 1; fi
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: TheXerex-Java
@@ -67,6 +73,8 @@ jobs:
           version=$(node -p "require('./package.json').version")
           grep -Fx "version = '$version'" ../java/build.gradle
           grep -Fx "version=\"$version\"" ../java/src/main/resources/META-INF/mods.toml
+      - name: Verify Bedrock structures against source layouts
+        run: python3 ../tools/structures.py --check
       - name: Validate content, check scripts, run tests and package both packs
         run: npm run build
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

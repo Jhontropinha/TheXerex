@@ -50,7 +50,18 @@ jobs:
             unzip -tq pack.zip
             unzip -p pack.zip manifest.json | jq -e --arg version "${TAG#v}" '(.header.version | join(".")) == $version'
           done
-          for sound in el_gato el_gato_3d el_gato_cave; do
+          unzip -p "$addon" TheXerex_behavior_pack.mcpack > behavior.zip
+          for site in cabin observer facility laboratory; do
+            unzip -p "$jar" "data/thexerex/structures/$site.nbt" | gzip -t
+            unzip -p behavior.zip "structures/thexerex/$site.mcstructure" > room.bin
+            test -s room.bin
+          done
+          for item in fragment lab_key record_028 diary detector; do
+            unzip -p behavior.zip "items/$item.json" | jq -e --arg item "$item" '.["minecraft:item"].description.identifier == ("thexerex:"+$item)'
+            unzip -p "$jar" "assets/thexerex/textures/item/$item.png" > item.png
+            unzip -p pack.zip "textures/items/$item.png" | cmp - item.png
+          done
+          for sound in el_gato el_gato_3d el_gato_cave case_cabin case_observer case_facility case_laboratory case_paper case_lock; do
             unzip -p "$jar" "assets/thexerex/sounds/$sound.ogg" > java.ogg
             unzip -p pack.zip "sounds/thexerex/$sound.ogg" | cmp - java.ogg
           done
