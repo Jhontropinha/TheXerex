@@ -8,7 +8,13 @@ export interface Scene {
     state: ReturnType<typeof initial>;
     day: number;
     night?: boolean;
-    cfg: typeof defaults.world & typeof defaults.mind;
+    cfg: typeof defaults.world & typeof defaults.mind & typeof defaults.caseWorld;
+    story?: typeof defaults.caseLocal;
+    siteActor?: string;
+    nextScan?: number;
+    storyWait?: number;
+    surveyed?: string;
+    nextSurvey?: number;
     local: typeof defaults.client;
     audio: typeof defaults.voice;
     events: typeof defaults.events;

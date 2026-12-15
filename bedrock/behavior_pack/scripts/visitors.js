@@ -99,11 +99,11 @@ export function speak(s) {
 }
 
 /** @param {import('./types.js').Scene} s */
-export function appear(s, cue, tick, quiet = false) {
+export function appear(s, cue, tick, quiet = false, fixed = undefined) {
     if (!s.events[cue] || (cue !== 'sign' && !s.cfg.appearanceFrequency)) return false;
     const remembered = s.cfg.adaptiveAI && s.p.dimension.id===s.state.region && ['watcher','mine','hunt'].includes(cue)
         ? familiar(s.state,s.p.location,cue==='mine') : undefined;
-    const pos=(remembered && floor(s.p.dimension,remembered)) || spot(s.p,cue,s.day);
+    const pos=(fixed && floor(s.p.dimension,fixed)) || (remembered && floor(s.p.dimension,remembered)) || spot(s.p,cue,s.day);
     if (!pos) return false;
     if (cue === 'sign') {
         if (s.board?.isValid) s.board.remove();
@@ -233,19 +233,19 @@ export function think(s, tick, scare) {
         p.applyDamage(Math.max(1,Math.round(3*s.cfg.difficulty)));
         if (!s.scared && day >= 5 && Math.random() < s.cfg.scareChance) {
             s.scared = true;
-            scare(s);
+            if (a.id!==s.siteActor || s.story?.storyJumps) scare(s);
         }
     }
 }
 
 /** @param {import('./types.js').Scene} s */
-export function companion(s,tick,cue='craude') {
+export function companion(s,tick,cue='craude',fixed=undefined) {
     if (!s.cfg.companion || !s.cfg.appearanceFrequency || !s.events[cue]) return false;
     if (s.friend?.isValid) {
         if (cue==='vigil') { s.vigil=true; s.until=tick+1500; }
         return true;
     }
-    const pos=spot(s.p,cue,s.day);
+    const pos=(fixed && floor(s.p.dimension,fixed)) || spot(s.p,cue,s.day);
     if (!pos) return false;
     const a=s.friend=s.p.dimension.spawnEntity('thexerex:message',pos);
     s.lost=s.cfg.corruption && s.day>=4 && Math.random()<(s.day===4 ? .27 : .56);

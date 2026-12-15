@@ -4,7 +4,11 @@ import { settings } from './settings.js';
 import { dismiss, distance, speak, think, company } from './visitors.js';
 import { beginVoice, endVoice, manifest, scare, voiceTick, echoTick } from './effects.js';
 
+import { install, visit, testimony } from './investigation.js';
+import { survey } from './ruins.js';
+
 const sessions = new Map();
+install(sessions);
 const storms = new Set();
 world.afterEvents.weatherChange.subscribe(e => {
     const name=e.dimension.split(':').pop();
@@ -43,10 +47,10 @@ world.afterEvents.playerInteractWithEntity.subscribe(e => {
     if (s?.friend?.id===e.target.id && system.currentTick>=s.greet && !s.voice) {
         s.replyUntil=system.currentTick+40;
         s.greet=system.currentTick+90;
-        s.p.sendMessage({translate:'thexerex.note.'+Math.floor(Math.random()*3)});
+        if (!testimony(s,18)) s.p.sendMessage({translate:'thexerex.note.'+Math.floor(Math.random()*3)});
     }
     if (s?.actor?.id === e.target.id && e.target.typeId === 'thexerex:el_gato' && system.currentTick >= s.greet) {
-        speak(s);
+        if (!testimony(s,17)) speak(s);
         s.greet = system.currentTick + 80;
     }
 });
@@ -72,6 +76,13 @@ function second(s, tick, cfg, events) {
     s.events = events;
     s.local = settings(p,'client');
     s.audio = settings(p,'voice');
+    s.story = settings(p,'caseLocal');
+    const region=dim.id+' '+Math.floor(at.x/16)+' '+Math.floor(at.z/16);
+    if (region!==s.surveyed || tick>=s.nextSurvey) {
+        s.surveyed=region;
+        s.nextSurvey=tick+140;
+        survey(dim,at,cfg.structures);
+    }
     if (s.voice || p.isSleeping) return;
     const hour = clock % 24000;
     const night = hour >= 13000 && hour < 23000;
@@ -97,6 +108,7 @@ function second(s, tick, cfg, events) {
         beginVoice(s,tick,cave);
         return;
     }
+    visit(s,tick);
     if (s.day > state.chapter && s.day > 1) state.wait = Math.min(state.wait,12);
     if (--state.wait > 0) return;
     const ctx = {night, dark, mining, late:night && hour >= 17500,
@@ -131,7 +143,7 @@ system.runInterval(() => {
             for (const id of sessions.keys()) leave(id);
             return;
         }
-        const cfg = {...settings(null,'world'),...settings(null,'mind')}, events = settings(null,'events');
+        const cfg = {...settings(null,'world'),...settings(null,'mind'),...settings(null,'caseWorld')}, events = settings(null,'events');
         for (const p of players) {
             if (p.getGameMode() === GameMode.Spectator || p.getComponent('minecraft:health')?.currentValue <= 0) {
                 leave(p.id);

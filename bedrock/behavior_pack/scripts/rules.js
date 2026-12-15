@@ -13,9 +13,12 @@ export const defaults = {
     world: {intensity:1, appearanceFrequency:1, difficulty:1, daySpeed:1, scareChance:.32,
         memeEnabled:true, memeFrequency:1, memeMinMinutes:10, memeMaxMinutes:25},
     mind: {adaptiveAI:true, companion:true, corruption:true, clips:true, rareRate:1, tension:1, pursuit:1},
+    caseLocal: {storyNews:true, storyVolume:.8, storyJumps:true, storyVisual:true},
+    caseWorld: {structures:1, storyRate:1, storyFear:1},
     events: Object.fromEntries(Object.keys(stages).map(k => [k,true]))
 };
 export const ranges = {
+    structures:[0,2,.1], storyRate:[0,2,.1], storyFear:[0,2,.1], storyVolume:[0,1,.05],
     atmosphere:[0,1,.05], rareRate:[0,4,.1], tension:[0,3,.1], pursuit:[0,3,.1],
     volume:[0,1,.05], memeVolume:[0,1,.05], intensity:[.1,3,.1], appearanceFrequency:[0,4,.1],
     difficulty:[.25,2,.05], daySpeed:[.1,20,.1], scareChance:[0,1,.01],

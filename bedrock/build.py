@@ -11,7 +11,7 @@ src = Path('../java/src/main')
 assets = src / 'resources/assets/thexerex'
 out = Path('build')
 bp, rp = out / 'behavior_pack', out / 'resource_pack'
-version = [1, 2, 0]
+version = [1, 3, 0]
 
 
 def load(path):
@@ -67,10 +67,25 @@ mouth = [round(max(energy[i:i+10]) * 15 / 255) for i in range(0, len(energy), 10
 (bp / 'scripts/timeline.js').write_text(
     f'export const lines = {json.dumps(lines)};\nexport const mouth = {mouth};\n')
 
+items = ['fragment','detector','diary','lab_key','record_028']
+icons = {}
+for item in items:
+    definition = load(bp / f'items/{item}.json')['minecraft:item']
+    assert definition['description']['identifier'] == 'thexerex:'+item
+    icon = definition['components']['minecraft:icon']
+    assert icon == 'thexerex_'+item
+    icons[icon] = {'textures': 'textures/items/'+item}
+shutil.copytree(assets / 'textures/item',rp / 'textures/items')
+write(rp / 'textures/item_texture.json',{'resource_pack_name':'thexerex','texture_name':'atlas.items','texture_data':icons})
+for site in ('cabin','observer','facility','laboratory'):
+    assert (bp / f'structures/thexerex/{site}.mcstructure').read_bytes().startswith(b'\x0a\0\0')
 write(rp / 'texts/languages.json', ['en_US', 'pt_BR'])
 for locale, talk in [('en_US', 'Talk'), ('pt_BR', 'Conversar')]:
     lang = load(assets / f'lang/{locale.lower()}.json')
     assert all('thexerex.voice.' + l['key'] in lang for l in lines)
+    assert all(lang.get('item.thexerex.'+key) for key in items)
+    assert all(lang.get('thexerex.case.'+key+'.'+str(i)) for i in range(21) for key in ['title','text'])
+    assert all(lang.get('thexerex.badge.'+str(i)) for i in range(6))
     lang.update({'action.interact.thexerex': talk, 'entity.thexerex:message.name': 'Craude'})
     for name in ('xerex', 'el_gato'):
         lang[f'entity.thexerex:{name}.name'] = lang['entity.thexerex.' + name]
@@ -92,7 +107,7 @@ for file in sorted((rp / 'sounds/thexerex').glob('*.ogg')):
         assert samples == (line['end'] - line['start']) * 441 // 10, file.name
     sound = {'name': f'sounds/thexerex/{file.stem}', 'stream': voice}
     sounds['thexerex.' + file.stem] = {'category': 'neutral', 'sounds': [sound]}
-assert len(sounds) == 36
+assert len(sounds) == 42
 assert all('thexerex.clip_' + line['key'] in sounds for line in lines)
 assert set(sounds) == {'thexerex.'+name for name in load(assets / 'sounds.json')}
 write(rp / 'sounds/sound_definitions.json', {'format_version': '1.14.0', 'sound_definitions': sounds})
@@ -156,4 +171,4 @@ for pack in (bp, rp):
     archive(file, entries)
     packs.append((file.name, file))
 
-archive(out / 'TheXerex-Bedrock-1.2.0.mcaddon', packs)
+archive(out / 'TheXerex-Bedrock-1.3.0.mcaddon', packs)

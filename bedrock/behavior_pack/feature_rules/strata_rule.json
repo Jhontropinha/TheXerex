@@ -1,0 +1,11 @@
+{
+  "format_version": "1.21.10",
+  "minecraft:feature_rules": {
+    "description": {"identifier": "thexerex:strata_rule", "places_feature": "thexerex:strata"},
+    "conditions": {
+      "placement_pass": "final_pass",
+      "minecraft:biome_filter": {"test": "has_biome_tag", "operator": "==", "value": "overworld"}
+    },
+    "distribution": {"iterations": 1, "scatter_chance": {"numerator":1,"denominator":6}, "x": 8, "y": 42, "z": 8}
+  }
+}

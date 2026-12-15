@@ -4,7 +4,7 @@ import { defaults, ranges, sanitize } from './rules.js';
 
 /** @param {import('@minecraft/server').Player} p */
 const admin = p => p.playerPermissionLevel === PlayerPermissionLevel.Operator;
-const personal = page => page === 'client' || page === 'voice';
+const personal = page => page === 'client' || page === 'voice' || page === 'caseLocal';
 const label = key => ({translate:'thexerex.menu.' + key});
 const open = new Set();
 world.afterEvents.playerLeave.subscribe(e => open.delete(e.playerId));
