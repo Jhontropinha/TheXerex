@@ -69,5 +69,14 @@ jobs:
             unzip -p "$jar" "assets/thexerex/geo/$model.geo.json" > java.geo.json
             unzip -p pack.zip "models/entity/$model.geo.json" | cmp - java.geo.json
           done
+          unzip -Z1 "$jar" | grep -E '^assets/thexerex/sounds/.*[.]ogg$' > sound-list
+          test "$(wc -l < sound-list)" = 42
+          while read -r file; do
+            unzip -p "$jar" "$file" > track.ogg
+            unzip -p pack.zip "sounds/thexerex/${file##*/}" | cmp - track.ogg
+          done < sound-list
+          unzip -p behavior.zip scripts/party.js > party.js
+          test -s party.js
+          unzip -p pack.zip models/entity/double.geo.json | jq -e '.["minecraft:geometry"][0].description.identifier == "geometry.thexerex_double"'
           sha256sum "$jar" "$zip" "$addon"
           gh release upload "$TAG" "$jar" "$zip" "$addon"

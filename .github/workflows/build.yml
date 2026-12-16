@@ -24,7 +24,7 @@ jobs:
             java/gradle/wrapper/gradle-wrapper.properties
       - name: Check shared room layouts and both native structure formats
         run: python3 ../tools/structures.py --check
-      - name: Run Minecraft GameTests
+      - name: Run Minecraft GameTests including multiplayer, packets and persistence
         run: ./gradlew -PgameTests runGameTestServer -x downloadAssets
       - name: Validate assets and build without test fixtures
         run: ./gradlew clean build packageMod
@@ -45,7 +45,11 @@ jobs:
           test "$(grep -c '^data/thexerex/structures/.*[.]nbt$' build/entries)" = 4
           test "$(grep -c '^assets/thexerex/models/item/.*[.]json$' build/entries)" = 5
           test "$(grep -c '^assets/thexerex/sounds/case_.*[.]ogg$' build/entries)" = 6
-          if grep -Eq 'HauntingTests|CaseTests|Smoke[.]class|room[.]nbt' build/entries; then exit 1; fi
+          test "$(grep -c '^assets/thexerex/sounds/.*[.]ogg$' build/entries)" = 42
+          for type in Party Relay DoubleRenderer; do
+            grep -Fxq "br/thexerex/$type.class" build/entries
+          done
+          if grep -Eq 'HauntingTests|CaseTests|PartyTests|Smoke[.]class|room[.]nbt' build/entries; then exit 1; fi
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: TheXerex-Java
@@ -75,8 +79,21 @@ jobs:
           grep -Fx "version=\"$version\"" ../java/src/main/resources/META-INF/mods.toml
       - name: Verify Bedrock structures against source layouts
         run: python3 ../tools/structures.py --check
-      - name: Validate content, check scripts, run tests and package both packs
+      - name: Validate content and run script, multiplayer and session tests
         run: npm run build
+      - name: Confirm multiplayer resources in the distributable
+        run: |
+          set -euo pipefail
+          addon=(build/TheXerex-Bedrock-*.mcaddon)
+          unzip -tq "$addon"
+          unzip -p "$addon" TheXerex_behavior_pack.mcpack > build/bp.zip
+          unzip -p "$addon" TheXerex_resource_pack.mcpack > build/rp.zip
+          for script in party relay main visitors; do
+            unzip -p build/bp.zip "scripts/$script.js" | cmp - "behavior_pack/scripts/$script.js"
+          done
+          for asset in models/entity/double.geo.json textures/thexerex/double.png particles/echo.particle.json; do
+            unzip -p build/rp.zip "$asset" | cmp - "resource_pack/$asset"
+          done
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: TheXerex-Bedrock

@@ -1,9 +1,9 @@
 ![The Xerex — 28 GB, 05 dias](cover.png)
 
-# The Xerex · V1.3.0 | The Mystery Update
+# The Xerex · V1.4.0 | Multiplayer Horror Update
 
 [![Build](https://github.com/Jhontropinha/TheXerex/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Jhontropinha/TheXerex/actions/workflows/build.yml)
-![Version](https://img.shields.io/badge/version-1.3.0-9d3335)
+![Version](https://img.shields.io/badge/version-1.4.0-9d3335)
 ![Java](https://img.shields.io/badge/Java-17-c78343)
 ![Forge](https://img.shields.io/badge/Forge-47.3.0-43536c)
 ![Bedrock](https://img.shields.io/badge/Bedrock-1.21.130%2B-467448)
@@ -21,6 +21,27 @@ Um terror psicológico inspirado no meme brasileiro do ShareX. Cada jogador tem 
 | 3 | Craude deixa mensagens e placas temporárias. Xerex aparece quando você desvia o olhar. |
 | 4 | El Gato se transforma. Interferências e encontros hostis se tornam possíveis. |
 | 5 em diante | Perseguições, sustos e aparições mais intensas. Tente interromper a linha de visão. |
+
+## Multiplayer Horror Update
+
+Você está no laboratório com um amigo. Ele acabou de entrar pela segunda vez. Qual dos dois ouviu a batida?
+
+- **Um passo a mais.** A partir do segundo dia, um participante pode ouvir passos, vozes ou batidas enquanto o resto do grupo ouve silêncio. Olhe para o canto da tela. Craude e Xerex também podem aparecer só para você.
+- **Uma cópia no corredor.** A partir do terceiro dia, Xerex pode usar o nome de alguém próximo. Observe a cabeça e os passos. Se a cópia perceber que foi descoberta, pode fugir, desaparecer ou revelar sua forma. O cliente Java reaproveita uma skin já desenhada pelo jogo e mostra equipamento visual. Sem essa skin, usa um modelo padrão. Na Bedrock, um modelo próprio reproduz a silhueta, o nome e os espaços de equipamento ocupados. A cópia continua sendo Xerex, sem inventário emprestado, acesso à conta, permissões ou mensagens em nome do jogador.
+- **Quando o grupo se divide.** A distância, a linha de visão, os abrigos e a fase menos avançada do grupo orientam os encontros. El Gato pode se colocar entre vocês. Craude tenta reuni-los. Xerex pode aguardar uma separação ou mudar o alvo da perseguição. As cenas usam até 16 participantes locais por vez, na mesma dimensão, com intervalos compartilhados e consultas espaçadas. Cada pessoa mantém seu próprio progresso. Quem chega durante uma gravação espera a próxima oportunidade.
+
+### Como investigar em grupo
+
+1. Abram o arquivo com **J** no Java ou interajam com um bloco segurando um **relógio** enquanto estiverem agachados na Bedrock.
+2. Quem deseja uma cópia escolhe **Receber**. Por 60 segundos, é possível receber pistas de participantes a até 12 blocos. Quem envia abre um documento ou testemunho próprio e escolhe **Enviar para quem está ouvindo**.
+3. O sinal **+** identifica uma cópia. Ela pode ajudar nos painéis e fica disponível para consulta após sair do mundo. Só a descoberta pessoal entra na contagem das 21 pistas, concede recompensas e permite o reenvio.
+4. No Laboratório 028, procurem as lâmpadas sob as hastes de cobre. Cada operador precisa ter examinado o dispositivo de observação. Interajam com as lâmpadas, comparem os símbolos e voltem à mesa em até 90 segundos. Somente os operadores presentes combinam as pistas para esta sequência. É possível fazer o trajeto sozinho e repetir a tentativa sem gastar itens. O caminho original continua disponível, inclusive em laboratórios da V1.3.0.
+
+### Controles multiplayer
+
+A página **Multiplayer** reúne as regras do mundo. O anfitrião local ou o administrador configura eventos coletivos e individuais, imitações e sua frequência, intensidade do grupo, perseguições, compartilhamento, relés, sincronização de som e limite local de visitantes (padrão 6, de 1 a 24). A frequência de eventos raros fica em `rareRate`. Cada participante ajusta o volume, a atmosfera, as visões individuais e os sustos do grupo. O controle geral de sustos tem prioridade.
+
+Os mesmos arquivos servem para instalações que atendam aos requisitos da edição, independentemente do launcher. O mod usa a identidade que o próprio jogo fornece, inclusive em ambientes offline autorizados. O servidor mantém suas regras de autenticação. Mudar o identificador nativo pode criar um perfil distinto. O mod nunca mescla progresso por nome. Guarde uma cópia do mundo antes de atualizar.
 
 ## The Mystery Update · Incidente 028
 
@@ -58,19 +79,19 @@ O lugar que você visita toda madrugada pode deixar de ser seguro. As entidades 
 
 Ao longo dos cinco estágios, períodos de calma alternam com passos que acompanham você, batidas de lados diferentes, silhuetas, sombras, vozes sem origem e manifestações durante tempestades. Há sustos sonoros, aparições periféricas e imagens próprias dos três personagens. Com as opções padrão, o sorteio dos eventos mais raros usa esperas de 75 a 225 minutos ativos, além das condições do encontro. A lua partida, a vigília de Craude e o encontro dos três podem levar horas para acontecer.
 
-**Testes e limites.** Em Linux, o cliente Forge abriu um mundo de teste anterior e percorreu as quatro estruturas com interações automatizadas. O registro foi recuperado após reiniciar. Os GameTests também rodaram em um mundo novo. Nos servidores dedicados Bedrock 1.21.130.3 e 1.26.70.3 foram verificados o carregamento dos packs, as entidades, as estruturas e as portas. Os fluxos de formulários e de dois jogadores foram simulados nos testes de scripts. A importação pelo cliente Bedrock, a renderização, os formulários, o som nos dispositivos e partidas com vários jogadores ainda precisam de validação.
+**Validação da V1.4.0** · Em Linux, foram usados o cliente Forge com servidor integrado em cópia de um mundo anterior, um participante simulado e o servidor de GameTests. Verificamos imitação, arquivo, relé, reprodução completa, pausa, morte, troca de dimensão e saída. Nos servidores Bedrock 1.21.130.3 e 1.26.70.3, os testes instrumentados executaram scripts, estruturas, lâmpadas, portas e entidades reais com jogadores simulados. As simulações de 2, 8 e 32 sessões conferem limites de consultas. Continuam pendentes clientes reais simultâneos, latência em rede, diferentes launchers, instalações modificadas, dispositivos móveis, importação e apresentação audiovisual em cliente Bedrock.
 
 ## Java Edition
 
 1. Use **Minecraft Java 1.20.1**, Java 17 e [Forge 47.3.0](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.20.1.html).
-2. Baixe [GeckoLib 4.8.6 para Forge 1.20.1](https://modrinth.com/mod/geckolib/version/l8N3pwg6) e `TheXerex-Java-1.3.0.jar`. Se escolheu o ZIP, extraia o JAR.
+2. Baixe [GeckoLib 4.8.6 para Forge 1.20.1](https://modrinth.com/mod/geckolib/version/l8N3pwg6) e `TheXerex-Java-1.4.0.jar`. Se escolheu o ZIP, extraia o JAR.
 3. Coloque os dois JARs na pasta `mods` da instância e inicie o perfil Forge. Ao atualizar, retire o JAR anterior. Os dados de progresso das versões anteriores são preservados. O protocolo de rede mudou, então atualize servidor e clientes juntos.
 
 Pressione **X** no mundo ou abra **Mods → The Xerex → Config**. A tecla pode ser redefinida. Use as setas para mudar de página e **Restaurar página** para voltar aos padrões. Em servidores remotos, o menu mostra apenas os efeitos locais. No servidor dedicado, edite `config/thexerex-common.toml` com o servidor parado.
 
 ## Bedrock Edition
 
-1. Use **Bedrock 1.21.130 ou mais recente** com suporte à Script API estável. Baixe `TheXerex-Bedrock-1.3.0.mcaddon` e abra o arquivo com o Minecraft. Aguarde a importação dos dois pacotes.
+1. Use **Bedrock 1.21.130 ou mais recente** com suporte à Script API estável. Baixe `TheXerex-Bedrock-1.4.0.mcaddon` e abra o arquivo com o Minecraft. Aguarde a importação dos dois pacotes.
 2. Nas configurações do mundo, ative **The Xerex • Behavior** e confirme **The Xerex • Resources** em Pacotes de Recursos. Inicie o mundo. Os pacotes usam `@minecraft/server` 2.4.0 e `@minecraft/server-ui` 2.0.0, sem exigir experimentos.
 3. Para configurar, **agache-se com uma bússola na mão e interaja com um bloco**. Cada jogador ajusta os próprios efeitos. Operadores também configuram o mundo e os eventos. Marque a opção de restauração e envie o formulário para redefinir a página.
 
@@ -86,7 +107,7 @@ A conversa de 62,38 segundos começa a surgir no segundo dia. O intervalo padrã
 
 | Recurso | Java | Bedrock |
 | --- | --- | --- |
-| Voz | Cursor de amostras do OpenAL, categoria Voz, fonte móvel e início compartilhado entre ouvintes elegíveis | Posição inicial da fonte, som por jogador e relógio de ticks do servidor |
+| Voz | Cursor de amostras do OpenAL, categoria Voz, fonte móvel e início compartilhado entre ouvintes elegíveis | Fonte inicial fixa, início no mesmo tick para ouvintes elegíveis e volume por jogador |
 | Animação | GeckoLib e intensidade da voz em janelas de 10 ms | Molang e controladores com atualização de expressão a cada 100 ms. Latência e lentidão do servidor podem deslocar movimentos e legendas |
 | Encontros | Navegação do Forge e placas locais | Desvio de obstáculos por rotas curtas, placas temporárias visíveis no mundo e efeitos de câmera |
 | Persistência | Dados do jogador no mundo Java | Propriedades dinâmicas do jogador e do mundo Bedrock |
@@ -112,11 +133,27 @@ O Forge gera cada local como um recurso de bioma dentro de um chunk. Na Bedrock,
 | `clips` e `listenClips` | Permitem as falas isoladas no mundo e a reprodução para o ouvinte, respectivamente. |
 | `atmosphere` e `scareChance` | Ajustam os efeitos locais e a chance de susto definida pelo servidor. |
 
-Ao atualizar o add-on, importe a versão nova e verifique se os dois pacotes ativos exibem **1.3.0**. Os UUIDs originais foram preservados.
+Ao atualizar o add-on, importe a versão nova e verifique se os dois pacotes ativos exibem **1.4.0**. Os UUIDs originais foram preservados.
 
 ## English
 
 A five-day psychological horror story inspired by a Brazilian ShareX meme. Talk to El Gato on day one. Unsettling questions and recorded voices follow on day two. Craude leaves warnings as Xerex begins watching on day three. El Gato changes on day four. From day five, expect chases and sudden scares. Darkness, mining, isolation and exploration influence encounters. Progress is saved per player. Offline time does not count. Storage and disconnect warnings are fictional.
+
+### Multiplayer Horror Update
+
+You enter the lab with a friend. A moment later, the same friend walks in again. Which one heard the knock?
+
+From day two, only one listener may hear footsteps or catch a glimpse of Craude. From day three, Xerex can take a nearby player’s name. Watch the way it turns its head. Java uses a skin already rendered by the game, with a default fallback, and displays equipment. Bedrock uses a custom humanoid and visual cues for occupied equipment slots. The imitation remains a mob. It never signs chat, controls accounts, takes items or inherits permissions.
+
+Group events consider the least advanced participant, obstacles, separation, storms and familiar places. El Gato can appear between players. Craude may try to bring everyone back together. Xerex can wait for a split or switch targets. Staggered checks and a common cooldown limit each scene to 16 nearby participants in one dimension. Progress stays personal. Late arrivals wait for the next recording.
+
+**Share a clue** · Open the case file with **J** on Java or **sneak and tap a block with a clock** on Bedrock. The reader chooses **Listen** for 60 seconds. Within 12 blocks the sender opens a personal document or account and chooses **Share with nearby listeners**. Copies marked **+** persist and can help with locks. Only personal discoveries count towards 21, grant rewards and allow sharing.
+
+**Optional lab relay** · Each operator needs the observation device imprint. Inspect the lamps below the copper rods, compare symbols and return to the map table within 90 seconds. Only participating operators still in the room pool their evidence. One player can use both lamps. Retry freely or use the original route, including in existing V1.3.0 laboratories.
+
+**Multiplayer settings** · Hosts and administrators can adjust private and group events, imitation frequency, intensity, pursuit, sharing, relays, sound sync and the nearby visitor cap (1–24, default 6). The existing `rareRate` also controls rare group events. Personal volume, atmosphere, private visions and group scares are separate. Disabling jumpscares takes priority.
+
+Use the same files for every launcher that meets the edition’s requirements. The game supplies player IDs, including in authorized offline environments. Normal server authentication still applies. Changing IDs can result in a separate profile. Progress is never merged by name. Back up worlds before updating.
 
 ### The Mystery Update · Incident 028
 
@@ -139,13 +176,13 @@ The local behavior model keeps up to eight frequently visited spots in the curre
 
 **Bedrock installation** · Open the MCADDON in Minecraft Bedrock 1.21.130 or later. Wait for both imports, enable The Xerex • Behavior and verify The Xerex • Resources in world settings. No experiments are required. On compatible dedicated servers, unpack each nested MCPACK into its respective pack directory. Add each manifest header UUID and version to the world's corresponding pack list. **Sneak and interact with a block while holding a compass** to open settings. Only operators can change world options. Each page includes a reset option.
 
-**Audio and accessibility** · From day two, a 62.38-second recording can play every 10–25 active minutes, excluding sleep and playback. Both editions use the same 18 speech cues, cave variation and bilingual subtitles. Java follows the OpenAL sample cursor and moving source, with a common start for nearby eligible listeners. Bedrock uses a fixed origin, individual playback and server ticks. Its 100 ms expression updates can drift under lag. Bedrock uses local obstacle avoidance, temporary sign entities and camera effects. Worlds and servers remain separate across editions.
+**Audio and accessibility** · From day two, a 62.38-second recording can play every 10–25 active minutes, excluding sleep and playback. Both editions use the same 18 speech cues, cave variation and bilingual subtitles. Java follows the OpenAL sample cursor and moving source, with a common start for nearby eligible listeners. Bedrock starts eligible listeners on the same server tick with a fixed origin and individual volume. Its 100 ms expression updates can drift under lag. Bedrock uses local obstacle avoidance, temporary sign entities and camera effects. Worlds and servers remain separate across editions.
 
 Adjust volume, spatial audio, subtitles, animation sync, jumpscares, lighting and distortions locally. Flashes and intense light are off by default. Peaceful and Creative prevent attacks. World settings include progression, difficulty, individual events and voice timing. Frequency above 1 favors shorter waits within the configured range.
 
-**New settings** · Operators can adjust adaptive memory, Craude’s visits and corruption, psychological tension, pursuit frequency, scare chance, rare events and isolated lines. The 18 excerpts share the original timing markers. They have a separate 2–5 minute cooldown and leave the full recording timer intact. Listeners can turn off clips and adjust atmospheric effects. When upgrading Bedrock, verify both active packs show 1.3.0. Their UUIDs are unchanged.
+**New settings** · Operators can adjust adaptive memory, Craude’s visits and corruption, psychological tension, pursuit frequency, scare chance, rare events and isolated lines. The 18 excerpts share the original timing markers. They have a separate 2–5 minute cooldown and leave the full recording timer intact. Listeners can turn off clips and adjust atmospheric effects. When upgrading Bedrock, verify both active packs show 1.4.0. Their UUIDs are unchanged.
 
-**Testing and limits** · Linux Forge client and GameTests, plus dedicated Bedrock servers 1.21.130.3 and 1.26.70.3 with all four templates and gates tested. Form and player interactions were simulated separately. Bedrock client import, visuals, audio, forms, multiplayer sessions and mobile performance remain unverified. Targets include Windows, Android, iOS and iPadOS. Realms requires support for the packs and stable APIs. Xbox, PlayStation and Nintendo Switch access depends on officially supported worlds, servers or Realms. Direct console installation is not guaranteed.
+**Testing and limits** · Linux Forge client with integrated server, a simulated teammate, an older world and the GameTest server. Checks included imitation, case file, relay, full recording, pause, death, dimension transfer and logout. Instrumented Bedrock dedicated servers 1.21.130.3 and 1.26.70.3 ran scripts, templates, lamps, gates and entities with simulated participants. Tests with 2, 8 and 32 simulated sessions check query limits. Simultaneous real clients, network latency, other launchers, modified installations, Bedrock client import, visuals, audio, forms and mobile performance remain unverified. Targets include Windows, Android, iOS and iPadOS. Realms requires support for the packs and stable APIs. Xbox, PlayStation and Nintendo Switch access depends on officially supported worlds, servers or Realms. Direct console installation is not guaranteed.
 
 ## Build
 
