@@ -11,7 +11,7 @@ src = Path('../java/src/main')
 assets = src / 'resources/assets/thexerex'
 out = Path('build')
 bp, rp = out / 'behavior_pack', out / 'resource_pack'
-version = [1, 3, 0]
+version = [1, 4, 0]
 
 
 def load(path):
@@ -32,6 +32,7 @@ def archive(path, entries):
         assert len(set(z.namelist())) == len(entries)
 
 
+assert load(Path('package.json'))['version'] == '.'.join(map(str,version))
 ids = set()
 for pack in (bp, rp):
     if pack.exists():
@@ -86,6 +87,12 @@ for locale, talk in [('en_US', 'Talk'), ('pt_BR', 'Conversar')]:
     assert all(lang.get('item.thexerex.'+key) for key in items)
     assert all(lang.get('thexerex.case.'+key+'.'+str(i)) for i in range(21) for key in ['title','text'])
     assert all(lang.get('thexerex.badge.'+str(i)) for i in range(6))
+    for key in ('party groupEvents privateEvents imitate copyRate groupIntensity groupChase '
+                'visitorLimit sharing relay chorus phantoms groupJumps').split():
+        assert lang['thexerex.menu.'+key]
+    for key in 'listen listening offer sent noReader received westLock eastLock west east linked relayHint'.split():
+        assert lang['thexerex.case.'+key]
+    assert all(lang['thexerex.party.'+key] for key in ('split','copy','gather'))
     lang.update({'action.interact.thexerex': talk, 'entity.thexerex:message.name': 'Craude'})
     for name in ('xerex', 'el_gato'):
         lang[f'entity.thexerex:{name}.name'] = lang['entity.thexerex.' + name]
@@ -112,7 +119,7 @@ assert all('thexerex.clip_' + line['key'] in sounds for line in lines)
 assert set(sounds) == {'thexerex.'+name for name in load(assets / 'sounds.json')}
 write(rp / 'sounds/sound_definitions.json', {'format_version': '1.14.0', 'sound_definitions': sounds})
 
-shutil.copytree(assets / 'textures/entity', rp / 'textures/thexerex')
+shutil.copytree(assets / 'textures/entity', rp / 'textures/thexerex', dirs_exist_ok=True)
 for path in (assets / 'textures/gui').glob('*.png'):
     shutil.copyfile(path, rp / 'textures/thexerex' / path.name)
 shutil.copyfile(assets / 'textures/particle/ember.png', rp / 'textures/thexerex/ember.png')
@@ -135,6 +142,14 @@ for entity in (bp / 'entities').glob('*.json'):
     desc = load(rp / f'entity/{entity.stem}.entity.json')['minecraft:client_entity']['description']
     server = load(entity)['minecraft:entity']['description']
     assert desc['identifier'] == server['identifier']
+    if entity.stem == 'xerex':
+        assert server['properties']['thexerex:gear']['range'] == [0, 31]
+        assert server['properties']['thexerex:gear']['client_sync']
+        assert server['properties']['thexerex:variant']['range'] == [0, 2]
+        double = load(rp / 'render_controllers/xerex.render_controllers.json')['render_controllers']['controller.render.thexerex.double']
+        names = {next(iter(part)) for part in double['part_visibility']}
+        assert len(names)==9 and names <= geos[desc['geometry']['double']]
+        assert struct.unpack('>II',(rp / 'textures/thexerex/double.png').read_bytes()[16:24]) == (128,128)
     if entity.stem == 'message':
         assert desc['identifier'] == 'thexerex:message'
         assert server['properties']['thexerex:motion']['range'] == [0, 11]
@@ -171,4 +186,4 @@ for pack in (bp, rp):
     archive(file, entries)
     packs.append((file.name, file))
 
-archive(out / 'TheXerex-Bedrock-1.3.0.mcaddon', packs)
+archive(out / 'TheXerex-Bedrock-1.4.0.mcaddon', packs)

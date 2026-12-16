@@ -2,7 +2,8 @@ import { Difficulty, GameMode, Player, system, world, WeatherType } from '@minec
 import { advance, choose, cooldown, due, initial, remember, rare, rareDelay } from './rules.js';
 import { settings } from './settings.js';
 import { dismiss, distance, speak, think, company } from './visitors.js';
-import { beginVoice, endVoice, manifest, scare, voiceTick, echoTick } from './effects.js';
+import { chorus, party, nearby } from './party.js';
+import { endVoice, manifest, scare, voiceTick, echoTick } from './effects.js';
 
 import { install, visit, testimony } from './investigation.js';
 import { survey } from './ruins.js';
@@ -28,6 +29,10 @@ function leave(id) {
     const s = sessions.get(id);
     if (!s) return;
     sessions.delete(id);
+    if (s.p.isValid) {
+        try { s.p.setDynamicProperty(progress,JSON.stringify(s.state)); }
+        catch { /* A removed player retains the last one-second checkpoint. */ }
+    }
     dismiss(s);
     endVoice(s,true);
 }
@@ -44,6 +49,21 @@ world.afterEvents.playerBreakBlock.subscribe(e => {
 });
 world.afterEvents.playerInteractWithEntity.subscribe(e => {
     const s = sessions.get(e.player.id);
+    if (!s?.local || !e.target.typeId.startsWith('thexerex:') || s.voice || system.currentTick<s.greet) return;
+    if (s.actor?.id!==e.target.id && s.friend?.id!==e.target.id) {
+        for (const owner of nearby(s,sessions,42)) {
+            if (!owner.group?.members.some(m=>m.id===s.p.id && m.token===s.token)) continue;
+            const friend=owner.friend?.id===e.target.id;
+            if (!friend && !(owner.actor?.id===e.target.id && e.target.typeId==='thexerex:el_gato')) continue;
+            s.greet=system.currentTick+80;
+            if (friend) owner.replyUntil=system.currentTick+40;
+            if (!testimony(s,friend?18:17)) {
+                if (friend) s.p.sendMessage({translate:'thexerex.party.gather'});
+                else speak(s);
+            }
+            return;
+        }
+    }
     if (s?.friend?.id===e.target.id && system.currentTick>=s.greet && !s.voice) {
         s.replyUntil=system.currentTick+40;
         s.greet=system.currentTick+90;
@@ -105,7 +125,7 @@ function second(s, tick, cfg, events) {
     }
     if (s.audio.memeEnabled && due(state,cfg,s.day,tense,Math.random())) {
         const cave = at.y < 63 && dim.getSkyLightLevel(at) === 0;
-        beginVoice(s,tick,cave);
+        chorus(s,tick,cave,sessions);
         return;
     }
     visit(s,tick);
@@ -143,7 +163,7 @@ system.runInterval(() => {
             for (const id of sessions.keys()) leave(id);
             return;
         }
-        const cfg = {...settings(null,'world'),...settings(null,'mind'),...settings(null,'caseWorld')}, events = settings(null,'events');
+        const cfg = {...settings(null,'world'),...settings(null,'mind'),...settings(null,'caseWorld'),...settings(null,'party')}, events = settings(null,'events');
         for (const p of players) {
             if (p.getGameMode() === GameMode.Spectator || p.getComponent('minecraft:health')?.currentValue <= 0) {
                 leave(p.id);
@@ -152,7 +172,9 @@ system.runInterval(() => {
             let s = sessions.get(p.id);
             if (!s) {
                 const data = p.getDynamicProperty(progress);
-                s = {p, canAttack:() => p.getGameMode() !== GameMode.Creative && world.getDifficulty() !== Difficulty.Peaceful,
+                s = {p,token:{},checkParty:tick+Math.floor(Math.random()*70),
+                    active:()=>p.getGameMode()!==GameMode.Spectator && p.getComponent('minecraft:health')?.currentValue>0,
+                    canAttack:() => p.getGameMode() !== GameMode.Creative && world.getDifficulty() !== Difficulty.Peaceful,
                     state:{...initial(),...(data ? JSON.parse(String(data)) : {})}, last:p.location,
                     clock:dayClock()-20, greet:0, miningUntil:0};
                 sessions.set(p.id,s);
@@ -169,11 +191,16 @@ system.runInterval(() => {
     for (const [id,s] of sessions) {
         if (!s.p.isValid) { leave(id); continue; }
         try {
+            if (s.cfg && tick>=s.checkParty) {
+                if (s.day>=2 && !s.voice && !s.p.isSleeping && s.active())
+                    party(s,tick,sessions,storms.has(s.p.dimension.id.split(':').pop()));
+                s.checkParty=Math.max(tick+80,s.checkParty);
+            }
             if (s.voice) voiceTick(s,tick);
             if (s.echo) echoTick(s,tick);
             if (cycle%2===0) {
-                if (s.actor) think(s,tick,scare);
-                if (s.friend || s.watcher) company(s,tick);
+                if (s.actor) think(s,tick,scare,sessions);
+                if (s.friend || s.watcher) company(s,tick,sessions);
             }
         } catch (e) {
             dismiss(s);

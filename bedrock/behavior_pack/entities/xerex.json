@@ -42,6 +42,15 @@
           ],
           "default": 0,
           "client_sync": true
+        },
+        "thexerex:gear": {
+          "type": "int",
+          "range": [
+            0,
+            31
+          ],
+          "default": 0,
+          "client_sync": true
         }
       }
     },

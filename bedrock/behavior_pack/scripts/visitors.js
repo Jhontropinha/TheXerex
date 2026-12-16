@@ -87,6 +87,7 @@ function spot(p, cue, day) {
 export function dismiss(s) {
     for (const a of [s.actor,s.friend,s.watcher,s.board]) if (a?.isValid) a.remove();
     s.actor=s.friend=s.watcher=s.board=undefined;
+    s.group=undefined;
     s.echo=undefined;
 }
 
@@ -98,9 +99,15 @@ export function speak(s) {
     s.p.sendMessage({translate:'thexerex.cat.' + line});
 }
 
+function full(s) {
+    const limit=s.cfg.visitorLimit;
+    return limit && s.p.dimension.getEntities({location:s.p.location,maxDistance:52,families:['thexerex'],
+        closest:limit}).length>=limit;
+}
+
 /** @param {import('./types.js').Scene} s */
 export function appear(s, cue, tick, quiet = false, fixed = undefined) {
-    if (!s.events[cue] || (cue !== 'sign' && !s.cfg.appearanceFrequency)) return false;
+    if (full(s) || !s.events[cue] || (cue !== 'sign' && !s.cfg.appearanceFrequency)) return false;
     const remembered = s.cfg.adaptiveAI && s.p.dimension.id===s.state.region && ['watcher','mine','hunt'].includes(cue)
         ? familiar(s.state,s.p.location,cue==='mine') : undefined;
     const pos=(fixed && floor(s.p.dimension,fixed)) || (remembered && floor(s.p.dimension,remembered)) || spot(s.p,cue,s.day);
@@ -118,6 +125,7 @@ export function appear(s, cue, tick, quiet = false, fixed = undefined) {
     if (s.watcher?.isValid) s.watcher.remove();
     s.watcher=undefined;
     const cat = ['cat','question','grove','search'].includes(cue) || (cue === 'window' && s.day < 3);
+    s.group=undefined;
     const a = s.actor = s.p.dimension.spawnEntity(cat ? 'thexerex:el_gato' : 'thexerex:xerex',pos);
     property(a,'variant',cat ? Math.min(2,Math.max(0,s.day-3)) : Number(s.day >= 3));
     Object.assign(s,{cue, born:tick, expires:tick+(cue === 'silhouette' ? 120 : s.day < 3 ? 900 : 560),
@@ -147,10 +155,74 @@ function step(a, target, speed, side) {
     }
 }
 
+// A group remembers connection tokens, never old Players or the sessions map itself.
+export function member(s,id,sessions) {
+    const t=sessions?.get(id);
+    if (t?.p?.isValid && t.active() && !t.p.isSleeping && t.p.dimension.id===s.p.dimension.id &&
+        s.group.members.some(m=>m.id===id && m.token===t.token) && distance(t.p.location,s.actor.location)<42) return t;
+}
+
+function targetFor(s,tick,sessions) {
+    const g=s.group;
+    if (!g) return s;
+    const current=member(s,g.focus,sessions);
+    if (current && tick<g.next) return current;
+    g.next=tick+40;
+    let best=-Infinity, selected=s;
+    for (const m of g.members) {
+        const t=member(s,m.id,sessions);
+        if (!t || t.voice || m.id===g.copy) continue;
+        const p=t.p;
+        let score=(t.canAttack()?0:-30)-.15*distance(s.actor.location,p.location)+Math.random()*3;
+        if (s.cfg.adaptiveAI) {
+            score+=(p.isSprinting?3:0)+(t.state.company?0:5)+.06*(t.state.flight-t.state.combat);
+            if (tick<s.chase && g.focus===m.id) score-=2;
+        }
+        if (score>best) { selected=t; best=score; }
+    }
+    if (g.focus!==selected.p.id) s.gaze=0;
+    g.focus=selected.p.id;
+    return selected;
+}
+
+function imitate(s,tick,p,dist,sessions) {
+    const a=s.actor;
+    const model=member(s,s.group.copy,sessions)?.p;
+    if (!model || !s.cfg.imitate || !s.cfg.copyRate) { a.remove(); return; }
+    const age=tick-s.born;
+    if (age>340 || s.gaze>=40 || age>40 && dist<2.5) {
+        a.nameTag='';
+        property(a,'variant',1);
+        property(a,'gear',0);
+        s.group.copy=undefined;
+        s.gaze=0;
+        s.chaseAgain=tick+24;
+        const vanish=Math.random()<.31;
+        if (s.group.day>=4 && Math.random()<s.cfg.scareChance) for (const m of s.group.members) {
+            const t=member(s,m.id,sessions);
+            if (!t || t.voice || !t.local.groupJumps || !t.local.jumpscares || !t.events.scare) continue;
+            const at=offset(t.p.getHeadLocation(),t.p.getViewDirection(),vanish?1.8:1);
+            if (t.p.dimension.isChunkLoaded(at)) t.p.spawnParticle('thexerex:face',at);
+            if (t.local.volume) t.p.playSound('thexerex.scare',{location:a.location,volume:t.local.volume});
+        }
+        if (vanish) a.remove();
+        else if (s.group.day>=4 && s.cfg.groupChase && s.cfg.pursuit) s.chase=tick+130;
+        return;
+    }
+    const run=model.isSprinting && dist>8;
+    const pause=age%80<16 || s.gaze || dist<3.8;
+    if (age%80<16) a.lookAt(model.getHeadLocation());
+    property(a,'motion',pause?0:run?2:1);
+    if (!pause) step(a,age%140>=45 && age%140<85 ? offset(a.location,model.getViewDirection(),-4):p.location,run ? .16 : .09,s.side);
+}
+
 /** @param {import('./types.js').Scene} s */
-export function think(s, tick, scare) {
-    const {actor:a, p, day} = s;
-    if (!a?.isValid) { s.actor = undefined; return; }
+export function think(s, tick, scare, sessions=undefined) {
+    const a=s.actor;
+    if (!a?.isValid) { s.actor=undefined; s.group=undefined; return; }
+    if (s.group && (!s.cfg.groupEvents || !s.cfg.groupIntensity || distance(a.location,s.p.location)>48)) { a.remove(); s.group=undefined; return; }
+    const listener=targetFor(s,tick,sessions), p=listener.p;
+    const day=s.group?.day ?? s.day;
     const o = p.getHeadLocation(), target = a.getHeadLocation(), dist = distance(o,target);
     if (tick >= s.expires || dist > 42 || !s.events[s.cue] || !s.cfg.appearanceFrequency) {
         a.remove();
@@ -164,7 +236,7 @@ export function think(s, tick, scare) {
         property(a,'motion',1);
         return;
     }
-    if (s.voice || tick < s.quietUntil) {
+    if (s.voice || listener.voice || tick < s.quietUntil) {
         property(a,'motion',0);
         return;
     }
@@ -176,11 +248,12 @@ export function think(s, tick, scare) {
         !p.dimension.getBlockFromRay(o,dir,{maxDistance:dist,includePassableBlocks:false}));
     const watched = facing && clear;
     s.gaze = watched ? s.gaze+4 : 0;
+    if (s.group?.copy) return imitate(s,tick,p,dist,sessions);
     if (['window','silhouette','roof','grove','door'].includes(s.cue)) {
         if (s.gaze >= 20 || dist < 3) { a.remove(); s.actor=undefined; }
         return;
     }
-    const hostile = day >= 4 && s.canAttack() && (s.cfg.pursuit ?? 1)>0;
+    const hostile = day >= 4 && listener.day>=4 && listener.canAttack() && (!s.group || s.cfg.groupChase) && (s.cfg.pursuit ?? 1)>0;
     if (a.typeId==='thexerex:xerex' && watched && dist>2.6 && (s.gaze<40 || s.cue!=='hunt')) {
         property(a,'motion',0);
         if (s.gaze>80) a.remove();
@@ -209,7 +282,7 @@ export function think(s, tick, scare) {
         s.check = tick+40;
         let chance = .12 + Math.min(day-4,6)*.045 + s.state.dark*.002 + (p.isSprinting ? .18 : 0);
         if (s.cfg.adaptiveAI) {
-            const state=s.state;
+            const state=listener.state;
             chance+=.011*(state.flight-state.combat)+(state.company ? -.12 : 0)+.006*state.nights*(s.night?1:-1);
             if (tick<s.miningUntil) chance+=.09;
         }
@@ -217,7 +290,7 @@ export function think(s, tick, scare) {
         else if (s.gaze > 40 && Math.random() < .5) return dismiss(s);
     }
     const chasing = tick < s.chase;
-    if (chasing && s.cfg.adaptiveAI && p.isSprinting && tick%20<4) s.state.flight=Math.min(20,s.state.flight+2);
+    if (chasing && s.cfg.adaptiveAI && p.isSprinting && tick%20<4) listener.state.flight=Math.min(20,listener.state.flight+2);
     if (chasing && dist>4 && Math.random()<.022) {
         s.chaseAgain=tick+60+Math.random()*80;
         s.chase=s.chaseAgain+120;
@@ -233,7 +306,9 @@ export function think(s, tick, scare) {
         p.applyDamage(Math.max(1,Math.round(3*s.cfg.difficulty)));
         if (!s.scared && day >= 5 && Math.random() < s.cfg.scareChance) {
             s.scared = true;
-            if (a.id!==s.siteActor || s.story?.storyJumps) scare(s);
+            if (s.group) {
+                if (listener.local.groupJumps) scare({...listener,actor:a,friend:undefined});
+            } else if (a.id!==s.siteActor || s.story?.storyJumps) scare(s);
         }
     }
 }
@@ -245,6 +320,7 @@ export function companion(s,tick,cue='craude',fixed=undefined) {
         if (cue==='vigil') { s.vigil=true; s.until=tick+1500; }
         return true;
     }
+    if (full(s)) return false;
     const pos=(fixed && floor(s.p.dimension,fixed)) || spot(s.p,cue,s.day);
     if (!pos) return false;
     const a=s.friend=s.p.dimension.spawnEntity('thexerex:message',pos);
@@ -260,6 +336,7 @@ export function companion(s,tick,cue='craude',fixed=undefined) {
 /** @param {import('./types.js').Scene} s */
 export function observe(s,tick) {
     if (!s.events.watcher || !s.cfg.appearanceFrequency || s.watcher?.isValid || s.actor?.typeId==='thexerex:xerex') return;
+    if (full(s)) return;
     const pos=spot(s.p,'watcher',s.day);
     if (!pos) return;
     s.watcher=s.p.dimension.spawnEntity('thexerex:xerex',pos);
@@ -268,7 +345,7 @@ export function observe(s,tick) {
 }
 
 /** @param {import('./types.js').Scene} s */
-export function company(s,tick) {
+export function company(s,tick,sessions=undefined) {
     const f=s.friend, p=s.p;
     const cat=s.actor?.isValid && s.actor.typeId==='thexerex:el_gato' ? s.actor : undefined;
     const x=s.watcher?.isValid ? s.watcher : cat ? undefined : s.actor;
@@ -294,7 +371,9 @@ export function company(s,tick) {
     const fear=x?.isValid && distance(x.location,f.location)<15;
     f.lookAt((fear ? x : cat ?? p).getHeadLocation());
     if (fear && !s.scaredUntil) {
-        if (!s.lost) p.sendMessage({translate:'thexerex.note.3'});
+        if (!s.lost && s.group?.copy && s.events.craude) {
+            for (const m of s.group.members) member(s,m.id,sessions)?.p.sendMessage({translate:'thexerex.party.copy'});
+        } else if (!s.lost) p.sendMessage({translate:'thexerex.note.3'});
         s.scaredUntil=tick+44;
     }
     if (tick>s.until-16 || fear && tick>s.scaredUntil && distance(x.location,f.location)<4.5) s.finish ||= tick+15;

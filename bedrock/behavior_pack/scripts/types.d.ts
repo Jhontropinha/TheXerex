@@ -4,11 +4,23 @@ import type { lines } from './timeline.js';
 
 export interface Scene {
     p: Player;
+    active(): boolean;
     canAttack(): boolean;
     state: ReturnType<typeof initial>;
     day: number;
     night?: boolean;
-    cfg: typeof defaults.world & typeof defaults.mind & typeof defaults.caseWorld;
+    cfg: typeof defaults.world & typeof defaults.mind & typeof defaults.caseWorld & typeof defaults.party;
+    token?: object;
+    group?: {members:{id:string,token:object}[], day:number, focus:string, next:number, copy?:string};
+    lamps?: {x:number,y:number,z:number,west?:number,east?:number};
+    listen?: number;
+    offer?: number;
+    nextParty?: number;
+    checkParty?: number;
+    reserved?: number;
+    together?: boolean;
+    split?: number;
+    rareParty?: number;
     story?: typeof defaults.caseLocal;
     siteActor?: string;
     nextScan?: number;
@@ -47,6 +59,7 @@ export interface Scene {
     scared?: boolean;
     voice?: {
         start: number;
+        follower?: boolean;
         key: string;
         offset: number;
         length: number;

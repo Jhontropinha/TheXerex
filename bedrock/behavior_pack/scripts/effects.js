@@ -4,7 +4,7 @@ import { lines, mouth } from './timeline.js';
 const revealTime = lines.find(l => l.key === 'virus').start;
 
 /** @param {import('./types.js').Scene} s */
-function sound(s, key, location, level = 1) {
+export function sound(s, key, location, level = 1) {
     const volume = s.local.volume * level;
     if (volume > 0) s.p.playSound('thexerex.' + key, location ? {volume,location} : {volume});
 }
@@ -116,18 +116,18 @@ export function manifest(s, key, tick) {
 }
 
 /** @param {import('./types.js').Scene} s */
-export function beginVoice(s,tick,cave,clip=undefined,empty=false) {
+export function beginVoice(s,tick,cave,clip=undefined,empty=false,sharedOrigin=undefined) {
     if (s.voice || !s.cfg.memeEnabled || !s.audio.memeEnabled) return;
     s.echo=undefined;
-    if (!clip && s.audio.memeEntitySync) {
+    if (!sharedOrigin && !clip && s.audio.memeEntitySync) {
         if (!s.actor?.isValid && Math.random()<.5) appear(s,'cat',tick,true);
         if (s.cfg.companion && Math.random()<.66) companion(s,tick);
     }
     const spatial = s.audio.memeSpatial;
     const key = clip ? 'clip_'+clip.key : !spatial ? 'el_gato' : cave ? 'el_gato_cave' : 'el_gato_3d';
-    const speaker=clip && !clip.gato ? s.friend : s.actor;
-    const origin = !empty && speaker?.isValid ? speaker.getHeadLocation() : ahead(s.p,-3);
-    s.voice = {start:tick,key,reveal:!clip && s.day >= 3 && Math.random() < .5, line:undefined,
+    const speaker=clip && !clip.gato ? s.friend : s.actor?.typeId==='thexerex:el_gato' ? s.actor : undefined;
+    const origin = sharedOrigin ?? (!empty && speaker?.isValid ? speaker.getHeadLocation() : ahead(s.p,-3));
+    s.voice = {start:tick,key,follower:!!sharedOrigin,reveal:!sharedOrigin && !clip && s.day >= 3 && Math.random() < .5, line:undefined,
         length:clip ? clip.end-clip.start : 62380, offset:clip?.start ?? 0};
     if (!clip) {
         s.state.voiceAge = 0;
@@ -136,9 +136,10 @@ export function beginVoice(s,tick,cave,clip=undefined,empty=false) {
     s.state.fragmentWait=120+Math.floor(Math.random()*180);
     s.state.wait = Math.max(12,s.state.wait);
     const keep=tick+Math.ceil(s.voice.length/50)+42;
-    if (s.actor?.isValid) s.expires=Math.max(s.expires||0,keep);
-    if (s.friend?.isValid) s.until=Math.max(s.until||0,keep);
+    if (!sharedOrigin && s.actor?.isValid) s.expires=Math.max(s.expires||0,keep);
+    if (!sharedOrigin && s.friend?.isValid) s.until=Math.max(s.until||0,keep);
     sound(s,key,spatial ? origin : undefined,s.audio.memeVolume);
+    return origin;
 }
 
 /** @param {import('./types.js').Scene} s */
@@ -165,13 +166,14 @@ export function voiceTick(s,tick) {
     if (!s.audio.memeEnabled || !s.cfg.memeEnabled) return endVoice(s,true);
     if (elapsed >= v.length) return endVoice(s,false);
     const line = lines.find(l => ms >= l.start && ms < l.end);
-    v.line=s.audio.memeEntitySync ? line : undefined;
+    v.line=!v.follower && s.audio.memeEntitySync ? line : undefined;
     const caption = s.audio.memeSubtitles ? line : undefined;
     if (v.caption !== caption || (caption && tick-v.captionTick >= 30)) {
         s.p.onScreenDisplay.setActionBar(caption ? {translate:'thexerex.voice.' + caption.key} : '');
         v.caption = caption;
         v.captionTick = tick;
     }
+    if (v.follower) return;
     const peak = line?.gato && Math.abs(ms-line.peak) < 130;
     if (v.reveal && ms >= revealTime) {
         v.reveal = false;

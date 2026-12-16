@@ -50,6 +50,46 @@
           ]
         }
       }
+    },
+    "controller.render.thexerex.double": {
+      "geometry": "Geometry.double",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.double"
+      ],
+      "part_visibility": [
+        {
+          "helm": "math.mod(math.floor(q.property('thexerex:gear') / 1), 2) == 1"
+        },
+        {
+          "vest": "math.mod(math.floor(q.property('thexerex:gear') / 2), 2) == 1"
+        },
+        {
+          "rightsleeve": "math.mod(math.floor(q.property('thexerex:gear') / 2), 2) == 1"
+        },
+        {
+          "rightgreave": "math.mod(math.floor(q.property('thexerex:gear') / 4), 2) == 1"
+        },
+        {
+          "rightboot": "math.mod(math.floor(q.property('thexerex:gear') / 8), 2) == 1"
+        },
+        {
+          "leftsleeve": "math.mod(math.floor(q.property('thexerex:gear') / 2), 2) == 1"
+        },
+        {
+          "leftgreave": "math.mod(math.floor(q.property('thexerex:gear') / 4), 2) == 1"
+        },
+        {
+          "leftboot": "math.mod(math.floor(q.property('thexerex:gear') / 8), 2) == 1"
+        },
+        {
+          "prop": "math.mod(math.floor(q.property('thexerex:gear') / 16), 2) == 1"
+        }
+      ]
     }
   }
 }

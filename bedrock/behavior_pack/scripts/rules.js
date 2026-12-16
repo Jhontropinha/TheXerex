@@ -8,7 +8,9 @@ export const stages = {
 };
 const encounters = new Set(['cat','question','silhouette','window','watcher','mine','hunt','roof','home','grove','door','search','triad','vigil']);
 export const defaults = {
-    client: {volume:.75, jumpscares:true, distortions:true, lightingEffects:true, flashes:false, intenseLighting:false, atmosphere:.75},
+    party: {groupEvents:true, privateEvents:true, imitate:true, copyRate:1, groupIntensity:1,
+        groupChase:true, visitorLimit:6, sharing:true, relay:true, chorus:true},
+    client: {groupJumps:true, phantoms:true, volume:.75, jumpscares:true, distortions:true, lightingEffects:true, flashes:false, intenseLighting:false, atmosphere:.75},
     voice: {memeEnabled:true, memeVolume:1, memeSpatial:true, memeEntitySync:true, memeSubtitles:true, memeVisualEffects:true, listenClips:true},
     world: {intensity:1, appearanceFrequency:1, difficulty:1, daySpeed:1, scareChance:.32,
         memeEnabled:true, memeFrequency:1, memeMinMinutes:10, memeMaxMinutes:25},
@@ -18,6 +20,7 @@ export const defaults = {
     events: Object.fromEntries(Object.keys(stages).map(k => [k,true]))
 };
 export const ranges = {
+    copyRate:[0,4,.1], groupIntensity:[0,3,.1], visitorLimit:[1,24,1],
     structures:[0,2,.1], storyRate:[0,2,.1], storyFear:[0,2,.1], storyVolume:[0,1,.05],
     atmosphere:[0,1,.05], rareRate:[0,4,.1], tension:[0,3,.1], pursuit:[0,3,.1],
     volume:[0,1,.05], memeVolume:[0,1,.05], intensity:[.1,3,.1], appearanceFrequency:[0,4,.1],

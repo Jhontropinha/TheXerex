@@ -11,15 +11,24 @@
         "shadow": "textures/thexerex/shadow",
         "xerex": "textures/thexerex/xerex",
         "shadow_eyes": "textures/thexerex/shadow_glowmask",
-        "xerex_eyes": "textures/thexerex/xerex_glowmask"
+        "xerex_eyes": "textures/thexerex/xerex_glowmask",
+        "double": "textures/thexerex/double"
       },
       "geometry": {
         "shadow": "geometry.xerex",
-        "xerex": "geometry.xerex"
+        "xerex": "geometry.xerex",
+        "double": "geometry.thexerex_double"
       },
       "render_controllers": [
-        "controller.render.thexerex.xerex",
-        "controller.render.thexerex.xerex_eyes"
+        {
+          "controller.render.thexerex.xerex": "q.property('thexerex:variant') != 2"
+        },
+        {
+          "controller.render.thexerex.xerex_eyes": "q.property('thexerex:variant') != 2"
+        },
+        {
+          "controller.render.thexerex.double": "q.property('thexerex:variant') == 2"
+        }
       ],
       "animations": {
         "watch": "animation.thexerex.xerex.watch",

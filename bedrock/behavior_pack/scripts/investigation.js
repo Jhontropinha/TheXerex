@@ -4,8 +4,10 @@ import { appear, companion, distance } from './visitors.js';
 import { center, move, sites, items, entries, has, discover, badges, ready, solves, radius, floorY } from './caseRules.js';
 import { identify, door } from './ruins.js';
 
+import { bits, notes, proof, arm, linked, canOffer, offer } from './relay.js';
+import { bind } from './party.js';
+import { manifest } from './effects.js';
 const property='thexerex:case028';
-const bits=p=>Number(p.getDynamicProperty(property) ?? 0);
 const label=name=>({translate:'thexerex.case.'+name});
 const badge=i=>({translate:'thexerex.badge.'+i});
 const hint=(p,key)=>p.onScreenDisplay.setActionBar(label(key));
@@ -61,30 +63,45 @@ function scan(s) {
 }
 
 /** @param {import('./types.js').Scene} s */
-async function read(s,page=-1) {
+async function read(s,page=-1,sessions=undefined) {
     const {p}=s;
-    while (p.isValid && p.getComponent('minecraft:health')?.currentValue>0) {
-        const b=bits(p);
+    const active=()=>p.isValid && (!sessions || sessions.get(p.id)===s && s.active());
+    while (active() && p.getComponent('minecraft:health')?.currentValue>0) {
+        const b=bits(p), shared=notes(p)&~b;
+        const title=i=>has(shared,i)?{rawtext:[{text:'+ '},label('title.'+i)]}:label('title.'+i);
         if (page>=0) {
-            const response=await new ActionFormData().title(label('title.'+page)).body(label('text.'+page))
-                .button(label('back')).show(p);
-            if (response.canceled) return;
+            if (!Number.isInteger(page) || !has(b|shared,page)) return;
+            const form=new ActionFormData().title(title(page)).body(label('text.'+page)).button(label('back'));
+            const send=s.cfg.sharing && canOffer(b,page);
+            if (send) form.button(label('offer'));
+            const response=await form.show(p);
+            if (!active() || response.canceled) return;
+            if (send && response.selection===1) {
+                hint(p,offer(s,page,system.currentTick,sessions)?'sent':'noReader');
+                return;
+            }
             page=-1;
             continue;
         }
-        const found=Array.from({length:entries},(_,i)=>i).filter(i=>has(b,i));
-        const choices=new ActionFormData().title({rawtext:[label('file'),{text:'   '+found.length+'/'+entries}]});
+        const found=Array.from({length:entries},(_,i)=>i).filter(i=>has(b|shared,i));
+        const copies=found.filter(i=>has(shared,i)).length;
+        const choices=new ActionFormData().title({rawtext:[label('file'),{text:'   '+(found.length-copies)+'/'+entries+'   +'+copies}]});
         if (!found.length) choices.body(label('start'));
-        for (const i of found) choices.button(label('title.'+i));
+        for (const i of found) choices.button(title(i));
         choices.button(label('badges'));
+        if (s.cfg.sharing) choices.button(label('listen'));
         if (has(b,10)) choices.button(label('scan'));
         const selection=await choices.show(p);
-        if (!p.isValid || selection.canceled) return;
+        if (!active() || selection.canceled) return;
         if (selection.selection===found.length) {
             const unlocked=badges(b);
             const list=Array.from({length:6},(_,i)=>[{text:has(unlocked,i)?'§a+ ':'§7– '},badge(i),{text:'§r\n'}]).flat();
             if ((await new ActionFormData().title(label('badges')).body({rawtext:list}).button(label('back')).show(p)).canceled) return;
-        } else if (selection.selection>found.length) { scan(s); return; }
+        } else if (s.cfg.sharing && selection.selection===found.length+1) {
+            s.listen=system.currentTick+1200;
+            hint(p,'listening');
+            return;
+        } else if (selection.selection>found.length) { if (has(bits(p),10)) scan(s); return; }
         else page=found[selection.selection];
     }
 }
@@ -135,6 +152,7 @@ function station(dim,pos) {
     const site=identify(dim,o);
     if (site<0) return;
     const x=pos.x-o.x,z=pos.z-o.z, block=dim.getBlock(pos)?.typeId;
+    if (site===3 && Math.abs(x)===5 && z===0 && block==='minecraft:redstone_lamp') return {site,o,side:Math.sign(x)};
     if (x===-2 && z===0 && block==='minecraft:lectern') return {site,o,page:[4,5,7,20][site]};
     if ((site===1 || site===3) && x===0 && z===5 && block==='minecraft:lectern')
         return {site,o,page:site===1?6:8,vault:true};
@@ -143,22 +161,49 @@ function station(dim,pos) {
 }
 
 /** @param {import('./types.js').Scene} s */
-export async function inspect(s,pos,active) {
+export async function inspect(s,pos,active,sessions=undefined) {
     const {p}=s;
-    const valid=()=>active() && p.isValid && p.dimension.id==='minecraft:overworld' &&
+    const valid=()=>active() && p.isValid && p.getComponent("minecraft:health")?.currentValue>0 && p.dimension.id==='minecraft:overworld' &&
         p.getGameMode()!==GameMode.Spectator && distance(pos,p.location)<6 && p.dimension.isChunkLoaded(pos);
     if (!valid()) return;
     const point=station(p.dimension,pos);
     if (!point) return;
     const {site,o,page,lock,vault}=point;
     const b=bits(p);
+    if (point.side) {
+        if (!s.cfg.relay) return;
+        const key=arm(s,o,point.side,system.currentTick);
+        if (key) p.sendMessage(label(key));
+        return;
+    }
     if (vault && !has(b,13+site)) return hint(p,'closed');
     if (lock) {
-        if (!ready(b,site)) return hint(p,'lock'+site);
-        if (site!==1 && !has(b,page)) {
+        const team=()=>site===3?linked(s,o,system.currentTick,sessions):[];
+        const relay=team().length>0;
+        if (!relay && !has(b,page) && !ready(proof(s),site)) return hint(p,'lock'+site);
+        if (site!==1 && (!has(b,page) || relay)) {
             const input=await new ModalFormData().title(label('panel'+site)).textField(label('code'),'000').show(p);
             if (input.canceled || !valid() || station(p.dimension,pos)?.page!==page) return;
-            if (!solves(bits(p),site,input.formValues[0])) return hint(p,'retry');
+            const code=input.formValues?.[0];
+            if (code==='174' && site===3) {
+                const group=team();
+                if (!group.length) return hint(p,'retry');
+                door(p.dimension,move(o,0,1,3),'iron_door');
+                let fresh=false;
+                for (const t of group) {
+                    t.lamps=undefined;
+                    if (award(t,1<<16)) fresh=true;
+                    t.p.sendMessage(label('linked'));
+                }
+                if (fresh && s.cfg.groupEvents && s.cfg.storyFear && s.cfg.groupIntensity) {
+                    const day=Math.min(...group.map(t=>t.day));
+                    for (const t of group) if (!t.voice && t.events.cross) manifest(t,'cross',system.currentTick);
+                    if (day>=3 && group.every(t=>!t.voice) && appear(s,'watcher',system.currentTick,true,move(o,0,1,-5)))
+                        bind(s,group,day);
+                }
+                return read(s,page,sessions);
+            }
+            if (!solves(proof(s),site,code)) return hint(p,'retry');
         }
         if (site!==2) door(p.dimension,move(o,0,1,3),'iron_door');
     }
@@ -167,7 +212,8 @@ export async function inspect(s,pos,active) {
         play(s,lock?5:4,pos);
         react(s,o,site,lock || page===8);
     }
-    await read(s,page);
+    if (page===20 && s.cfg.relay) p.sendMessage(label("relayHint"));
+    await read(s,page,sessions);
 }
 
 export function install(sessions) {
@@ -180,7 +226,7 @@ export function install(sessions) {
         if (p.isSneaking && type==='minecraft:compass') return;
         const item=type?.startsWith('thexerex:') ? items.indexOf(type.split(':')[1]) : -1;
         const file=p.isSneaking && type==='minecraft:clock';
-        const stationHere=['minecraft:lectern','minecraft:bookshelf','minecraft:cartography_table'].includes(e.block.typeId)
+        const stationHere=['minecraft:lectern','minecraft:bookshelf','minecraft:cartography_table','minecraft:redstone_lamp'].includes(e.block.typeId)
             && station(p.dimension,e.block.location);
         if (!file && !stationHere && item<0) return;
         const id=p.id, s=sessions.get(id);
@@ -196,10 +242,10 @@ export function install(sessions) {
                     p.setDynamicProperty(property,bits(p)|(1<<(9+item)));
                     if (item===2 || item===4) award(s,1<<(item===2?6:8));
                 }
-                if (file) await read(s);
-                else if (stationHere) await inspect(s,pos,()=>sessions.get(id)===s);
+                if (file) await read(s,-1,sessions);
+                else if (stationHere) await inspect(s,pos,()=>sessions.get(id)===s,sessions);
                 else if (item===1) scan(s);
-                else await read(s,[9,10,6,12,8][item]);
+                else await read(s,[9,10,6,12,8][item],sessions);
             } catch (err) {
                 if (p.isValid) console.warn('The Xerex case: '+err);
             } finally { busy.delete(id); }
