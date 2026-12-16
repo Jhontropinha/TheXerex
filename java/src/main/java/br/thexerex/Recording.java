@@ -120,7 +120,7 @@ final class Recording {
         var nearby = Visitor.near(p);
         boolean covered = !level.canSeeSky(p.blockPosition());
         boolean cave = covered && p.getY() < level.getSeaLevel();
-        boolean alone = level.players().stream().noneMatch(q -> q != p && !q.isSpectator() && p.distanceToSqr(q) < 1024);
+        boolean alone = Party.near(p,32).isEmpty();
         boolean tense = !nearby.isEmpty() || (mining && cave) || (alone && covered) || level.isNight()
                 || level.getBiome(p.blockPosition()).is(BiomeTags.IS_FOREST) || "silence".equals(data.getString("previous"));
         if (remaining > 0 && data.getInt("voiceAge") < 60 * Math.max(min, max)
@@ -140,11 +140,11 @@ final class Recording {
         BlockPos at = actor != null ? actor.blockPosition() : BlockPos.containing(p.getEyePosition().subtract(behind));
         Start signal = new Start(start, at, actor == null ? -1 : actor.getId(), cave, -1, friend == null ? -1 : friend.getId());
         begin(p, day, signal, day >= 3 && p.getRandom().nextBoolean());
-        for (ServerPlayer other : level.players()) {
-            if (other == p || !other.isAlive() || other.isSpectator() || other.isSleeping()
-                    || p.distanceToSqr(other) > 144 || other.getPersistentData().contains(ACTIVE)) continue;
+        if (Settings.CHORUS.get()) for (ServerPlayer other : Party.near(p,12)) {
+            if (other.getPersistentData().contains(ACTIVE)) continue;
             var tag = Progress.data(other);
-            if (tag.getDouble("lived") >= 24000 && ready(tag, min, max)) begin(other, day, signal, false);
+            int stage=Party.day(other);
+            if (stage>=2 && ready(tag,min,max)) begin(other,stage,signal,false);
         }
         return true;
     }

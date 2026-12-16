@@ -47,7 +47,101 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
             actor.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,p.getEyePosition());
         }
     }
+    private static final EntityDataAccessor<Integer> COPY = SynchedEntityData.defineId(Visitor.class, EntityDataSerializers.INT);
+    private int[] audience;
+    private int focus, ownerId;
     private UUID witness;
+
+    static Visitor group(java.util.List<ServerPlayer> players,int stage,Cue cue,BlockPos spot,ServerPlayer model) {
+        if (!Settings.enabled(cue) || cue==CRAUDE && !Settings.COMPANION.get()) return null;
+        var host=players.get(0);
+        var v=spawn(host,stage,cue,spot,true);
+        if (v==null && spot!=null) v=spawn(host,stage,cue,null,true);
+        if (v!=null) {
+            v.audience=players.stream().mapToInt(Player::getId).toArray();
+            v.focus=host.getId();
+            if (model!=null) {
+                v.entityData.set(COPY,model.getId());
+                v.setCustomName(model.getName().copy());
+                v.setCustomNameVisible(true);
+            }
+        }
+        return v;
+    }
+
+    int copyId() { return entityData.get(COPY); }
+
+    // Render equipment on the client only. The mob never owns, drops or uses anyone's items.
+    @Override public net.minecraft.world.item.ItemStack getItemBySlot(EquipmentSlot slot) {
+        if (level().isClientSide && copyId()>=0 && level().getEntity(copyId()) instanceof Player source)
+            return source.getItemBySlot(slot);
+        return super.getItemBySlot(slot);
+    }
+
+    private boolean participant(Player p) {
+        if (p.getId()==ownerId && p.getUUID().equals(witness)) return true;
+        if (audience!=null) for (int id:audience) if (id==p.getId()) return member(id)!=null;
+        return false;
+    }
+
+    private ServerPlayer member(int id) {
+        if (level().getEntity(id) instanceof ServerPlayer p && Party.available(p) && distanceToSqr(p)<=2500
+                && Party.session(p).getLong("joined")<=level().getGameTime()-tickCount) return p;
+        return null;
+    }
+
+    private ServerPlayer chooseTarget(ServerPlayer host) {
+        ServerPlayer target=member(focus);
+        if (target!=null && tickCount%40!=0) return target;
+        double best=Double.NEGATIVE_INFINITY;
+        for (int id:audience) {
+            var q=member(id);
+            if (q==null || id==copyId() || q.getPersistentData().contains(Recording.ACTIVE)) continue;
+            double score=(q.isCreative()?-30:0)-Math.sqrt(distanceToSqr(q))*.15+random.nextDouble()*3;
+            if (Settings.ADAPT.get()) {
+                score+=(q.isSprinting()?3:0)+(Progress.data(q).getBoolean("company")?0:5)
+                        +(!hasLineOfSight(q)?2:0)+Memory.pressure(Progress.data(q),level().isNight())*4;
+                if (id==focus && isAggressive()) score-=2;
+            }
+            if (score>best) { target=q; best=score; }
+        }
+        if (target==null) target=host;
+        if (target.getId()!=focus) { gaze=0; focus=target.getId(); repathAt=0; }
+        return target;
+    }
+
+    private void mimic(ServerPlayer p) {
+        var source=member(copyId());
+        if (source==null || !Settings.IMITATE.get() || Settings.COPIES.get()==0) { vanish(); return; }
+        if (tickCount>340 || startled || gaze>=40 || tickCount>40 && distanceToSqr(p)<6) {
+            boolean disappear=random.nextFloat()<.31;
+            entityData.set(COPY,-1);
+            setCustomName(null);
+            setCustomNameVisible(false);
+            getNavigation().stop();
+            gaze=0;
+            if (day()>=4 && random.nextDouble()<Settings.SCARES.get()) for (int id:audience) {
+                var q=member(id);
+                if (q!=null) Party.pulse(q,SCARE,blockPosition(),disappear?3:0,false);
+            }
+            if (disappear) vanish();
+            else { startled=true; resumeAt=tickCount+24; }
+            return;
+        }
+        boolean sprint=source.isSprinting() && distanceToSqr(p)>64;
+        setSprinting(sprint);
+        if (tickCount%80<15) {
+            getLookControl().setLookAt(source,95,60);
+            getNavigation().stop();
+        } else if (tickCount%140==45 && level().hasChunkAt(source.blockPosition())) {
+            Vec3 opposite=position().subtract(Vec3.directionFromRotation(0,source.getYRot()).scale(4));
+            if (level().hasChunkAt(BlockPos.containing(opposite)))
+                getNavigation().moveTo(opposite.x,opposite.y,opposite.z,.87);
+        } else if (tickCount%140<45 || tickCount%140>85) {
+            if (distanceToSqr(p)>15 && gaze==0) navigate(p,sprint?1.19:.68);
+            else getNavigation().stop();
+        }
+    }
     private long performingUntil;
     private Cue encounter;
     private int lifespan, gaze, pursueUntil, nextAttack, nextLine, hidingUntil;
@@ -67,6 +161,7 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
     @Override protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(STAGE, 1);
+        entityData.define(COPY,-1);
         entityData.define(POSE, 0);
         entityData.define(LOST, false);
     }
@@ -113,10 +208,12 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
         boolean friend = cue == CRAUDE || cue == HOME || cue == VIGIL;
         boolean cat = cue == CAT || cue == GROVE || cue == SEARCH || cue == QUESTION || cue == WINDOW && day < 3;
         var type = (friend ? TheXerex.CRAUDE : cat ? TheXerex.GATO : TheXerex.XEREX).get();
-        if (near(p).stream().anyMatch(v -> v.getType() == type)) return null;
+        var local=level.getEntitiesOfClass(Visitor.class,p.getBoundingBox().inflate(52),Visitor::isAlive);
+        if (local.size()>=Settings.LIMIT.get() || local.stream().anyMatch(v->p.getUUID().equals(v.witness) && v.getType()==type)) return null;
         Visitor v = type.create(level);
         if (v == null) return null;
         v.witness = p.getUUID();
+        v.ownerId = p.getId();
         v.encounter = cue;
         v.entityData.set(STAGE, day);
         v.entityData.set(LOST,friend && day >= 4 && Settings.CORRUPT.get() && v.random.nextDouble() < (day == 4 ? .27 : .56));
@@ -158,7 +255,7 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
                 if (!level.noCollision(v) || v.distanceToSqr(p) < 4 || window == null && cue != ROOF && (cat || friend || i > 2) && !p.hasLineOfSight(v)) continue;
                 if (!level.addFreshEntity(v)) return null;
                 if (!recording && (cue == QUESTION || cue == CAT && day <= 2)) v.speak(p);
-                if (cue == HUNT) HUNT.send(p, feet, day);
+                if (!recording && cue == HUNT) HUNT.send(p, feet, day);
                 return v;
             }
         }
@@ -188,7 +285,7 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
 
     @Override protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (xerex() || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer p && p.getUUID().equals(witness) && tickCount >= nextLine) {
+        if (player instanceof ServerPlayer p && participant(p) && tickCount >= nextLine) {
             if (Investigation.testimony(p,craude())) {
                 greeting=tickCount+40;
                 nextLine=tickCount+90;
@@ -207,7 +304,7 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
     }
 
     @Override public boolean hurt(net.minecraft.world.damagesource.DamageSource damage, float amount) {
-        if (damage.getEntity() instanceof Player p && p.getUUID().equals(witness)) startled = true;
+        if (damage.getEntity() instanceof Player p && participant(p)) startled = true;
         return super.hurt(damage, amount);
     }
 
@@ -237,7 +334,9 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
             getNavigation().stop();
         if (fear) {
             if (!warned) {
-                if (!lost()) p.sendSystemMessage(Component.translatable("thexerex.note.3"));
+                if (!lost() && x.copyId()>=0 && audience!=null) {
+                    for (int id:audience) { var q=member(id); if (q!=null) Party.warn(q,"copy"); }
+                } else if (!lost()) p.sendSystemMessage(Component.translatable("thexerex.note.3"));
                 warned = true;
                 greeting = tickCount+45;
             }
@@ -268,14 +367,16 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
 
     @Override protected void customServerAiStep() {
         if (tickCount % 5 != 0) return;
-        if (witness == null || !(level().getPlayerByUUID(witness) instanceof ServerPlayer p)
-                || !p.isAlive() || p.isSpectator() || tickCount > lifespan || distanceToSqr(p) > 2500) {
+        if (witness == null || !(level().getEntity(ownerId) instanceof ServerPlayer host)
+                || !host.isAlive() || host.isSpectator() || tickCount > lifespan || distanceToSqr(host)>2500
+                || audience!=null && (!Settings.GROUP.get() || Settings.PRESSURE.get()==0 || member(ownerId)==null)) {
             vanish();
             return;
         }
+        var p=audience==null || craude() ? host : chooseTarget(host);
         getLookControl().setLookAt(p, 45, 40);
         Visitor cat=actor(catId), friend=actor(friendId), x=actor(xId);
-        if (tickCount%20==0) for (Visitor other : near(p)) {
+        if (tickCount%20==0) for (Visitor other : near(host)) {
             if (other==this) continue;
             if (other.craude()) friend=other;
             else if (other.xerex()) x=other;
@@ -285,9 +386,9 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
         catId=cat==null?-1:cat.getId();
         xId=x==null?-1:x.getId();
         if (craude()) { companionAI(p,cat,x); return; }
-        if (friend!=null && (!xerex() || !isAggressive()) && (xerex() || tickCount%160<80 || p.getPersistentData().contains(Recording.ACTIVE))) {
+        if (copyId()<0 && friend!=null && (!xerex() || !isAggressive()) && (xerex() || tickCount%160<80 || p.getPersistentData().contains(Recording.ACTIVE))) {
             getLookControl().setLookAt(friend,55,35);
-            if (encounter==SEARCH && tickCount<110 && distanceToSqr(friend)>6) getNavigation().moveTo(friend,.67);
+            if (encounter==SEARCH && tickCount<110 && distanceToSqr(friend)>6 && tickCount%20==0) getNavigation().moveTo(friend,.67);
         } else if (xerex() && cat!=null && !isAggressive()) getLookControl().setLookAt(cat,55,40);
         if (p.getPersistentData().contains(Recording.ACTIVE) || encounter==SEARCH && tickCount<110) {
             if (encounter!=SEARCH || tickCount>=110) getNavigation().stop();
@@ -299,11 +400,12 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
         boolean visible = (facing || distanceToSqr(p) < 5) && hasLineOfSight(p);
         boolean watched = facing && visible;
         gaze = watched ? gaze + 5 : 0;
+        if (copyId()>=0) { mimic(p); return; }
         if (encounter == WINDOW || encounter == SILHOUETTE || encounter == ROOF || encounter == DOOR || encounter == GROVE) {
             if (level().getGameTime() >= performingUntil && (gaze >= 20 || distanceToSqr(p) < 9)) vanish();
             return;
         }
-        boolean hostile = (!story || Settings.STORY_FEAR.get()>0) && Settings.PURSUIT.get()>0 && day() >= 4 && !p.isCreative() && level().getDifficulty() != Difficulty.PEACEFUL;
+        boolean hostile = (audience==null || Settings.CHASE.get() && Party.day(p)>=4) && (!story || Settings.STORY_FEAR.get()>0) && Settings.PURSUIT.get()>0 && day() >= 4 && !p.isCreative() && level().getDifficulty() != Difficulty.PEACEFUL;
         if (!hostile && (startled || day() >= 3 && gaze >= 35 && level().getGameTime() >= performingUntil)) {
             vanish();
             return;
@@ -356,7 +458,8 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
                 nextAttack = tickCount + 34;
                 p.hurt(damageSources().mobAttack(this), (float)((xerex() ? 4 : 3) * Settings.DIFFICULTY.get()));
                 if (!triedScare && day() >= 5 && random.nextDouble() < Settings.SCARES.get()) {
-                    SCARE.send(p, blockPosition(), (story?12:0) + (xerex()?0:1) + (watched ? 0 : 3));
+                    if (audience!=null) Party.pulse(p,SCARE,blockPosition(),xerex()?0:1,false);
+                    else SCARE.send(p, blockPosition(), (story?12:0) + (xerex()?0:1) + (watched ? 0 : 3));
                 }
                 triedScare = true;
                 if (random.nextBoolean()) pursueUntil = tickCount;

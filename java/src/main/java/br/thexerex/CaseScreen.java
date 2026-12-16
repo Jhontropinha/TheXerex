@@ -16,13 +16,15 @@ final class CaseScreen extends Screen {
     private final int[] found;
     private final BlockPos at;
     private final int bits;
+    private final boolean sharing;
     private int page,first;
     private EditBox input;
 
     CaseScreen(Update s) {
         super(text("file"));
         bits=s.bits();
-        found=IntStream.range(0,ENTRIES).filter(i -> has(bits,i)).toArray();
+        sharing=s.sharing();
+        found=IntStream.range(0,ENTRIES).filter(i -> has(bits|s.shared(),i)).toArray();
         page=s.page();
         at=s.at();
     }
@@ -55,14 +57,17 @@ final class CaseScreen extends Screen {
         if (page==ARCHIVE) {
             for (int i=0;i<10 && first+i<found.length;i++) {
                 int id=found[first+i];
-                add(text("title."+id),x+i%2*146,y+i/2*22,142,()->select(id));
+                add(has(bits,id)?text("title."+id):Component.literal("+ ").append(text("title."+id)),x+i%2*146,y+i/2*22,142,()->select(id));
             }
             if (first>0) add(Component.literal("<"),x,y+116,24,()->{first-=10; rebuildWidgets();});
             if (first+10<found.length) add(Component.literal(">"),x+26,y+116,24,()->{first+=10; rebuildWidgets();});
             if (has(bits,10)) add(text("scan"),x+54,y+116,116,()->{
                 TheXerex.CHANNEL.sendToServer(new Request(SCAN,BlockPos.ZERO,"")); onClose();
             });
-            add(CommonComponents.GUI_DONE,x+174,y+116,114,this::onClose);
+            if (sharing) add(text("listen"),x+174,y+116,56,()->{
+                TheXerex.CHANNEL.sendToServer(new Request(LISTEN,BlockPos.ZERO,"")); onClose();
+            });
+            add(CommonComponents.GUI_DONE,x+232,y+116,56,this::onClose);
         } else {
             if (page>=ENTRIES) {
                 input=addRenderableWidget(new EditBox(font,x+94,y+42,100,20,text("code")));
@@ -76,6 +81,9 @@ final class CaseScreen extends Screen {
                     }
                 });
             }
+            if (sharing && Relay.note(bits,page)!=0) add(text("offer"),x+46,y+90,196,()->{
+                TheXerex.CHANNEL.sendToServer(new Request(OFFER,BlockPos.ZERO,Integer.toString(page))); onClose();
+            });
             add(text("back"),x,y+116,148,()->select(ARCHIVE));
             add(CommonComponents.GUI_DONE,x+154,y+116,134,this::onClose);
         }
@@ -87,8 +95,9 @@ final class CaseScreen extends Screen {
         int x=width/2,y=height/2;
         g.fill(x-152,y-94,x+152,y+86,0xf4151317);
         g.fill(x-152,y-94,x+152,y-92,0xffbc4837);
-        var head=page==ARCHIVE ? title.copy().append("    "+found.length+"/"+ENTRIES)
+        var head=page==ARCHIVE ? title.copy().append("    "+Integer.bitCount(bits)+"/"+ENTRIES+"   +"+(found.length-Integer.bitCount(bits)))
                 : text(page<ENTRIES?"title."+page:"panel"+(page-ENTRIES));
+        if (page>=0 && page<ENTRIES && !has(bits,page)) head=Component.literal("+ ").append(head);
         g.drawCenteredString(font,head,x,y-82,0xffc297);
         if (page==ARCHIVE && found.length==0 || page>=0) {
             Component detail=text(page==ARCHIVE?"start":page>=ENTRIES?"code":"text."+page);

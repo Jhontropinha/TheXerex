@@ -20,22 +20,44 @@ final class Investigation {
     static final List<RegistryObject<Item>> OBJECTS=java.util.stream.IntStream.range(0,5)
             .mapToObj(i -> ITEMS.<Item>register(List.of("fragment","detector","diary","lab_key","record_028").get(i),
                     () -> new Evidence(i+9))).toList();
-    static final int ENTRIES=21, ARCHIVE=-1, SCAN=-2, NO_SCREEN=-3;
+    static final int ENTRIES=21, ARCHIVE=-1, SCAN=-2, NO_SCREEN=-3, OFFER=-4, LISTEN=-5;
     private static final String[] BADGES={"contact","someone","file","who","secret","close"};
     private static final int[] PAGES={4,5,7,20};
     private static final String LAST="thexerex:request";
-    record Update(int bits,int page,int news,int sound,BlockPos at) {}
-    record Request(int action,BlockPos at,String digits) {}
+    record Update(int bits,int shared,boolean sharing,int page,int news,int sound,BlockPos at) {}
+    record Request(int action,BlockPos at,String digits) {
+        void encode(net.minecraft.network.FriendlyByteBuf b) {
+            b.writeByte(action);
+            b.writeBlockPos(at).writeUtf(digits,3);
+        }
+        static Request decode(net.minecraft.network.FriendlyByteBuf b) {
+            Request invalid=new Request(0,BlockPos.ZERO,"");
+            if (b.readableBytes()<10 || b.readableBytes()>13) return invalid;
+            int action=b.readByte();
+            BlockPos pos=b.readBlockPos();
+            int count=b.readUnsignedByte(); // Canonical one-byte length for 0–3 ASCII digits.
+            if (count!=b.readableBytes() || count>3) return invalid;
+            String digits=b.readCharSequence(count,java.nio.charset.StandardCharsets.US_ASCII).toString();
+            if (digits.chars().anyMatch(c->c<'0' || c>'9')) return invalid;
+            boolean ok=switch (action) {
+                case LISTEN,SCAN,ARCHIVE -> count==0 && pos.equals(BlockPos.ZERO);
+                case OFFER -> count>=1 && count<=2 && pos.equals(BlockPos.ZERO);
+                case 2,3 -> count==3;
+                default -> false;
+            };
+            return ok ? new Request(action,pos,digits) : invalid;
+        }
+    }
     static Component text(String key) { return Component.translatable("thexerex.case."+key); }
 
     static void network() {
         TheXerex.CHANNEL.messageBuilder(Update.class,3,NetworkDirection.PLAY_TO_CLIENT)
-                .encoder((s,b)->{ b.writeInt(s.bits).writeByte(s.page).writeByte(s.news).writeByte(s.sound); b.writeBlockPos(s.at); })
-                .decoder(b->new Update(b.readInt(),b.readByte(),b.readByte(),b.readByte(),b.readBlockPos()))
+                .encoder((s,b)->{ b.writeInt(s.bits).writeInt(s.shared).writeBoolean(s.sharing).writeByte(s.page).writeByte(s.news).writeByte(s.sound); b.writeBlockPos(s.at); })
+                .decoder(b->new Update(b.readInt(),b.readInt(),b.readBoolean(),b.readByte(),b.readByte(),b.readByte(),b.readBlockPos()))
                 .consumerMainThread((s,c)->CaseScreen.receive(s)).add();
         TheXerex.CHANNEL.messageBuilder(Request.class,4,NetworkDirection.PLAY_TO_SERVER)
-                .encoder((s,b)->{ b.writeByte(s.action); b.writeBlockPos(s.at).writeUtf(s.digits,3); })
-                .decoder(b->new Request(b.readByte(),b.readBlockPos(),b.readUtf(3)))
+                .encoder(Request::encode)
+                .decoder(Request::decode)
                 .consumerMainThread((s,c)->request(c.get().getSender(),s)).add();
     }
 
@@ -65,8 +87,13 @@ final class Investigation {
     }
 
     private static void send(ServerPlayer p,int page,int news,int sound,BlockPos at) {
+        if (page==ENTRIES+2 || page==ENTRIES+3) {
+            var pending=Party.session(p);
+            pending.putLong("panel",at.asLong());
+            pending.putLong("expires",p.level().getGameTime()+2400);
+        }
         if (p.getPersistentData().contains(Recording.ACTIVE)) sound=-1;
-        TheXerex.CHANNEL.send(PacketDistributor.PLAYER.with(()->p),new Update(bits(p),page,news,sound,at));
+        TheXerex.CHANNEL.send(PacketDistributor.PLAYER.with(()->p),new Update(bits(p),Relay.notes(p),Settings.SHARE.get(),page,news,sound,at));
     }
 
     static void award(ServerPlayer p,int more,int page,int sound,BlockPos at) {
@@ -99,18 +126,30 @@ final class Investigation {
     }
 
     static void request(ServerPlayer p, Request req) {
-        if (p==null || !p.isAlive() || p.isSpectator()) return;
+        if (req.action==0 || p==null || !Party.available(p)) return;
         long now=p.serverLevel().getGameTime();
-        var data=p.getPersistentData();
+        var data=Party.session(p);
         if (data.contains(LAST) && now>=data.getLong(LAST) && now-data.getLong(LAST)<5) return;
         data.putLong(LAST,now);
-        if (req.action==ARCHIVE) send(p,ARCHIVE,-1,-1,p.blockPosition());
+        if (req.action<0 && !req.at.equals(BlockPos.ZERO)) return;
+        if (req.action==OFFER && req.digits.matches("[0-9]{1,2}")) {
+            Relay.share(p,Integer.parseInt(req.digits),now);
+            return;
+        }
+        if (req.action<0 && !req.digits.isEmpty()) return;
+        if (req.action==LISTEN && Settings.SHARE.get()) {
+            Party.session(p).putLong("listen",now+1200);
+            p.displayClientMessage(text("listening"),true);
+        } else if (req.action==ARCHIVE) send(p,ARCHIVE,-1,-1,p.blockPosition());
         else if (req.action==SCAN && has(bits(p),10)) scan(p);
         else if ((req.action==2 || req.action==3) && req.at.closerToCenterThan(p.position(),5.5)
                 && p.level().hasChunkAt(req.at) && p.level().getBlockState(req.at).is(Blocks.CARTOGRAPHY_TABLE)) {
+            if (!data.contains("panel") || data.getLong("panel")!=req.at.asLong() || data.getLong("expires")<now) return;
+            data.remove("panel");
             BlockPos o=Ruins.center(req.at,req.at.getY()-1);
             if (!req.at.equals(o.offset(2,1,0)) || Ruins.identify(p.level(),o)!=req.action) return;
-            if (!solves(bits(p),req.action,req.digits)) { p.displayClientMessage(text("retry"),true); return; }
+            if (req.action==3 && "174".equals(req.digits) && Relay.open(p,o)) return;
+            if (!solves(Relay.evidence(p),req.action,req.digits)) { p.displayClientMessage(text("retry"),true); return; }
             unlock(p,o,req.action);
         }
     }
@@ -160,15 +199,19 @@ final class Investigation {
         boolean vault=(site==1 || site==3) && state.is(Blocks.LECTERN) && pos.equals(o.offset(0,1,5));
         boolean shelf=site==1 && state.is(Blocks.BOOKSHELF) && pos.equals(o.offset(-2,1,2));
         boolean panel=site>=2 && state.is(Blocks.CARTOGRAPHY_TABLE) && pos.equals(o.offset(2,1,0));
-        if (!book && !vault && !shelf && !panel) return;
+        boolean lamp=site==3 && state.is(Blocks.REDSTONE_LAMP) && (pos.equals(o.offset(5,1,0)) || pos.equals(o.offset(-5,1,0)));
+        if (!book && !vault && !shelf && !panel && !lamp) return;
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
         if (!(e.getEntity() instanceof ServerPlayer p) || !pos.closerToCenterThan(p.position(),6)) return;
         if (p.getMainHandItem().getItem() instanceof Evidence held) examine(p,held.entry);
         int b=bits(p);
+        if (lamp) { Relay.arm(p,o,Integer.signum(pos.getX()-o.getX())); return; }
         if (shelf || panel) {
-            if (!ready(b,site)) p.displayClientMessage(text("lock"+site),true);
-            else if (shelf || has(b,13+site)) unlock(p,o,site);
+            if (site==3 && !Relay.team(p,o).isEmpty()) send(p,ENTRIES+site,-1,-1,pos);
+            else if (has(b,13+site)) unlock(p,o,site);
+            else if (!ready(Relay.evidence(p),site)) p.displayClientMessage(text("lock"+site),true);
+            else if (shelf) unlock(p,o,site);
             else send(p,ENTRIES+site,-1,-1,pos);
             return;
         }
@@ -177,6 +220,7 @@ final class Investigation {
         int items=switch (page) { case 4 -> 1<<9; case 5 -> 1<<10; case 6 -> 1<<11; case 8 -> 1<<13; default -> 0; };
         boolean fresh=!has(b,page);
         award(p,(1<<site)|(1<<page)|items,page,fresh?4:-1,pos);
+        if (page==20 && Settings.RELAY.get()) p.sendSystemMessage(text("relayHint"));
         if (fresh) reaction(p,o,site,page==8);
     }
 

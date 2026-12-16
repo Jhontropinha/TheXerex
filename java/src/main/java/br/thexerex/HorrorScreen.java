@@ -26,10 +26,11 @@ final class HorrorScreen extends Screen {
         this.parent = parent;
         var mc = Minecraft.getInstance();
         localHost = mc.getConnection() == null || mc.hasSingleplayerServer();
-        pages.add(new Page("client", List.of(VOLUME, JUMPS, DISTORT, LIGHT, FLASH, INTENSE, ATMOSPHERE)));
+        pages.add(new Page("client", List.of(VOLUME, JUMPS, DISTORT, LIGHT, FLASH, INTENSE, ATMOSPHERE, PARTY_JUMPS, PHANTOMS)));
         pages.add(new Page("voice", List.of(VOICE, VOICE_VOLUME, SPATIAL, SYNC, CAPTIONS, EFFECTS, LISTEN)));
         pages.add(new Page("caseLocal",List.of(STORY_VOLUME,STORY_VISUAL,STORY_JUMPS,STORY_NEWS)));
         if (localHost) {
+            pages.add(new Page("party", List.of(GROUP,PRIVATE,IMITATE,COPIES,PRESSURE,CHASE,LIMIT,SHARE,RELAY,CHORUS)));
             pages.add(new Page("caseWorld",List.of(STRUCTURES,STORY_RATE,STORY_FEAR)));
             pages.add(new Page("world", List.of(INTENSITY, FREQUENCY, DIFFICULTY, SPEED, SCARES,
                     RECORDING, RATE, MIN_MINUTES, MAX_MINUTES)));
@@ -111,7 +112,7 @@ final class HorrorScreen extends Screen {
             this.option = option;
             low = option instanceof IntValue ? 1 : option == DIFFICULTY ? .25 :
                     option == SPEED || option == INTENSITY || option == RATE ? .1 : 0;
-            high = option instanceof IntValue ? 240 : option == SPEED ? 20 : option == RATE ? 5 :
+            high = option == LIMIT ? 24 : option == COPIES ? 4 : option == PRESSURE ? 3 : option instanceof IntValue ? 240 : option == SPEED ? 20 : option == RATE ? 5 :
                     option == DIFFICULTY || option == STRUCTURES || option == STORY_RATE || option == STORY_FEAR ? 2 : option == INTENSITY || option == TENSION || option == PURSUIT ? 3 : option == FREQUENCY || option == RARE ? 4 : 1;
             value = (((Number)option.get()).doubleValue() - low) / (high-low);
             updateMessage();

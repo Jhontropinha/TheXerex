@@ -28,6 +28,56 @@ public final class ClientEffects {
     private static net.minecraft.client.multiplayer.ClientLevel scene;
     private static final String[] FACES = {"face","cat_shock","craude_shock"};
 
+    private static Party.Pulse pending;
+    private static long scheduled,lastPulse;
+    private static Visitor phantom;
+    private static int linger;
+
+    @SubscribeEvent
+    public static void drawn(RenderPlayerEvent.Post event) {
+        if (event.getEntity() instanceof net.minecraft.client.player.AbstractClientPlayer p) DoubleRenderer.remember(p);
+    }
+
+    static void schedule(Party.Pulse pulse) {
+        var mc=Minecraft.getInstance();
+        if (mc.level==null || mc.player==null || mc.player.getId()!=pulse.listener() || !mc.player.isAlive()) return;
+        if (scene!=mc.level) { resetEffects(); scene=mc.level; }
+        if (pulse.time()<=lastPulse || !Recording.timely(scene.getGameTime(),pulse.time())) return;
+        lastPulse=pulse.time();
+        var info=mc.player.connection.getPlayerInfo(mc.player.getUUID());
+        scheduled=lastPulse-(info==null?0:Recording.latencyTicks(info.getLatency()));
+        pending=pulse;
+    }
+
+    private static void perform(Party.Pulse pulse) {
+        var p=Minecraft.getInstance().player;
+        if (p==null || p.isSpectator() || p.getId()!=pulse.listener() || VoicePlayer.playing()
+                || pulse.privateOnly() && !Settings.PHANTOMS.get() || pulse.cue()==SCARE && !Settings.PARTY_JUMPS.get()) return;
+        if (pulse.cue()==SHADOW && pulse.privateOnly()) {
+            if (!Settings.DISTORT.get() || Settings.ATMOSPHERE.get()==0) return;
+            var spot=p.position().add(Vec3.directionFromRotation(0,p.getYRot()+23).scale(5));
+            if (!scene.hasChunkAt(BlockPos.containing(spot))) return;
+            phantom=(pulse.phase()==2?TheXerex.CRAUDE:TheXerex.XEREX).get().create(scene);
+            if (phantom==null) return;
+            phantom.moveTo(spot.x,spot.y,spot.z,p.getYRot()+180,0);
+            phantom.yBodyRot=phantom.yBodyRotO=phantom.yHeadRot=phantom.yHeadRotO=p.getYRot()+180;
+            linger=34;
+        } else receive(new Signal(pulse.cue(),pulse.at(),pulse.phase()));
+    }
+
+    // Render only. The apparition never enters the entity list, collision or interaction lookup.
+    @SubscribeEvent
+    public static void apparition(RenderLevelStageEvent event) {
+        if (phantom==null || event.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+        var mc=Minecraft.getInstance();
+        if (mc.level!=scene) return;
+        var pos=phantom.position().subtract(event.getCamera().getPosition());
+        var buffers=mc.renderBuffers().bufferSource();
+        mc.getEntityRenderDispatcher().render(phantom,pos.x,pos.y,pos.z,phantom.getYRot(),event.getPartialTick(),
+                event.getPoseStack(),buffers,mc.getEntityRenderDispatcher().getPackedLightCoords(phantom,event.getPartialTick()));
+        buffers.endBatch();
+    }
+
     private static void play(String sound, BlockPos pos, float pitch) {
         var mc = Minecraft.getInstance();
         var registered = ForgeRegistries.SOUND_EVENTS.getValue(TheXerex.id(sound));
@@ -108,6 +158,9 @@ public final class ClientEffects {
 
     private static void resetEffects() {
         scene = null;
+        phantom=null;
+        pending=null;
+        lastPulse=Long.MIN_VALUE;
         echo = knocks = moon = shade = shock = 0;
         silence = distortion = flicker = scare = glimpse = sign = disconnect = 0;
     }
@@ -124,6 +177,14 @@ public final class ClientEffects {
             if (mc.player != null && mc.screen == null) mc.setScreen(new HorrorScreen(null));
         }
         if (scene!=null && (mc.level!=scene || mc.player==null || !mc.player.isAlive())) resetEffects();
+        if (pending!=null && scene.getGameTime()>=scheduled) {
+            if (Recording.timely(scene.getGameTime(),pending.time())) perform(pending);
+            pending=null;
+        }
+        if (phantom!=null) {
+            phantom.tickCount++;
+            if (--linger<=0) phantom=null;
+        }
         if (moon>0) moon--;
         if (shade>0) shade--;
         if (VoicePlayer.playing()) echo=knocks=0;

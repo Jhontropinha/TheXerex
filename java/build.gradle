@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'br.thexerex'
-version = '1.3.0'
+version = '1.4.0'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
@@ -50,6 +50,11 @@ tasks.register('verifyAssets') {
         def parse = { path -> new groovy.json.JsonSlurper().parse(new File(assets, path), 'UTF-8') }
         def en = parse('lang/en_us.json')
         assert en.keySet() == parse('lang/pt_br.json').keySet()
+        ['party','groupEvents','privateEvents','imitate','copyRate','groupIntensity','groupChase',
+         'visitorLimit','sharing','relay','chorus','phantoms','groupJumps'].each { assert en["thexerex.menu.$it"] }
+        ['split','gather','copy'].each { assert en["thexerex.party.$it"] }
+        ['listen','listening','offer','sent','noReader','received','westLock','eastLock',
+         'west','east','linked','relayHint'].each { assert en["thexerex.case.$it"] }
         def readStory = { path -> new groovy.json.JsonSlurper().parse(new File(story,path),'UTF-8') }
         assert (0..20).every { en["thexerex.case.title.$it"] && en["thexerex.case.text.$it"] }
         ['fragment','diary','detector','lab_key','record_028'].each { item ->

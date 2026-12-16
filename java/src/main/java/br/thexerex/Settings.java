@@ -26,6 +26,16 @@ final class Settings {
     static final DoubleValue STRUCTURES = server.defineInRange("structures",1.,0.,2.);
     static final DoubleValue STORY_RATE = server.defineInRange("storyRate",1.,0.,2.);
     static final DoubleValue STORY_FEAR = server.defineInRange("storyFear",1.,0.,2.);
+    static final BooleanValue GROUP = server.define("groupEvents",true);
+    static final BooleanValue PRIVATE = server.define("privateEvents",true);
+    static final BooleanValue IMITATE = server.define("imitate",true);
+    static final DoubleValue COPIES = server.defineInRange("copyRate",1.,0.,4.);
+    static final DoubleValue PRESSURE = server.defineInRange("groupIntensity",1.,0.,3.);
+    static final BooleanValue CHASE = server.define("groupChase",true);
+    static final IntValue LIMIT = server.defineInRange("visitorLimit",6,1,24);
+    static final BooleanValue SHARE = server.define("sharing",true);
+    static final BooleanValue RELAY = server.define("relay",true);
+    static final BooleanValue CHORUS = server.define("chorus",true);
     static final EnumMap<Cue, BooleanValue> events = new EnumMap<>(Cue.class);
     static {
         server.push("events");
@@ -54,5 +64,7 @@ final class Settings {
     static final BooleanValue STORY_VISUAL = client.define("storyVisual",true);
     static final BooleanValue STORY_JUMPS = client.define("storyJumps",true);
     static final BooleanValue STORY_NEWS = client.define("storyNews",true);
+    static final BooleanValue PARTY_JUMPS = client.define("groupJumps",true);
+    static final BooleanValue PHANTOMS = client.define("phantoms",true);
     static final ForgeConfigSpec CLIENT = client.build();
 }

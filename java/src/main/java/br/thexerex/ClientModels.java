@@ -38,9 +38,21 @@ public final class ClientModels {
     }
 
     private static final class Renderer extends GeoEntityRenderer<Visitor> {
+        private final EntityRendererProvider.Context context;
+        private DoubleRenderer slim,regular;
         Renderer(EntityRendererProvider.Context ctx) {
             super(ctx, new Model());
+            context=ctx;
             addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        }
+        @Override public void render(Visitor v,float yaw,float delta,com.mojang.blaze3d.vertex.PoseStack pose,
+                                     net.minecraft.client.renderer.MultiBufferSource buffers,int light) {
+            if (v.copyId()<0) { super.render(v,yaw,delta,pose,buffers,light); return; }
+            var skin=DoubleRenderer.look(v);
+            boolean small=skin!=null && skin.slim();
+            if (small && slim==null) slim=new DoubleRenderer(context,true);
+            if (!small && regular==null) regular=new DoubleRenderer(context,false);
+            (small?slim:regular).render(v,yaw,delta,pose,buffers,light);
         }
     }
 

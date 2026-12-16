@@ -60,7 +60,7 @@ final class Memory {
         boolean shelter = !p.level().canSeeSky(p.blockPosition()) && p.level().getMaxLocalRawBrightness(p.blockPosition())>6;
         visit(t,p.blockPosition(),p.level().dimension().location().toString(),shelter,mining,p.level().isNight());
         for (var key : new String[]{"combat","flight"}) t.putInt(key,Math.max(0,t.getInt(key)-1));
-        t.putBoolean("company",p.serverLevel().players().stream().anyMatch(o -> o!=p && !o.isSpectator() && p.distanceToSqr(o)<576));
+        t.putBoolean("company",!Party.near(p,24).isEmpty());
     }
 
     static double pressure(CompoundTag t, boolean night) {

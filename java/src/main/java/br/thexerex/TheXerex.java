@@ -33,7 +33,7 @@ public final class TheXerex {
     static final RegistryObject<EntityType<Visitor>> GATO = visitor("el_gato", 0.72f, 1.75f);
     static final RegistryObject<EntityType<Visitor>> XEREX = visitor("xerex", 0.64f, 1.95f);
     static final RegistryObject<EntityType<Visitor>> CRAUDE = visitor("craude", 1.04f, 1f);
-    static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(id("whisper"), () -> "5", "5"::equals, "5"::equals);
+    static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(id("whisper"), () -> "6", "6"::equals, "6"::equals);
 
     // Keep the original registrations first for worlds created with V1.0.0.
     static {
@@ -99,6 +99,11 @@ public final class TheXerex {
                 .encoder((s,b) -> b.writeLong(s.tick()))
                 .decoder(b -> new Recording.Stop(b.readLong()))
                 .consumerMainThread((s, ctx) -> VoicePlayer.cancel(s.tick())).add();
+        CHANNEL.messageBuilder(Party.Pulse.class, 5, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((s,b)->{ b.writeLong(s.time()).writeInt(s.listener()); b.writeEnum(s.cue()).writeBlockPos(s.at())
+                        .writeByte(s.phase()).writeBoolean(s.privateOnly()); })
+                .decoder(b->new Party.Pulse(b.readLong(),b.readInt(),b.readEnum(Cue.class),b.readBlockPos(),b.readUnsignedByte(),b.readBoolean()))
+                .consumerMainThread((s,c)->ClientEffects.schedule(s)).add();
         Investigation.network();
         MinecraftForge.EVENT_BUS.register(new Investigation());
         MinecraftForge.EVENT_BUS.register(new Haunting());

@@ -18,23 +18,23 @@ import static br.thexerex.Cue.*;
 public final class Haunting {
     @SubscribeEvent
     public void login(PlayerEvent.PlayerLoggedInEvent event) {
-        event.getEntity().getPersistentData().remove(Recording.ACTIVE);
+        Party.clear(event.getEntity());
         Progress.data(event.getEntity()).remove("clock");
     }
 
     @SubscribeEvent
     public void logout(PlayerEvent.PlayerLoggedOutEvent event) {
-        event.getEntity().getPersistentData().remove(Recording.ACTIVE);
+        Party.clear(event.getEntity());
     }
 
     @SubscribeEvent
     public void changeWorld(PlayerEvent.PlayerChangedDimensionEvent event) {
-        event.getEntity().getPersistentData().remove(Recording.ACTIVE);
+        Party.clear(event.getEntity());
     }
 
     @SubscribeEvent
     public void died(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p) p.getPersistentData().remove(Recording.ACTIVE);
+        if (event.getEntity() instanceof ServerPlayer p) Party.clear(p);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -77,14 +77,16 @@ public final class Haunting {
             }
         }
         if (recording || (!p.isSleeping() && Recording.update(p, tag, day, mined > 0))) return;
-        if (!p.isSleeping()) Investigation.tick(p,tag);
+        if (!p.isSleeping()) {
+            Investigation.tick(p,tag);
+            if (day>=2 && Party.tick(p,day)) return;
+        }
         int wait = tag.contains("wait") ? tag.getInt("wait") - 1 : 25 + p.getRandom().nextInt(45);
         if (day > tag.getInt("chapter") && day > 1) wait = Math.min(wait, 12);
         tag.putInt("wait", wait);
         if (wait > 0 || p.isSleeping()) return;
 
-        boolean alone = level.players().stream().noneMatch(other -> other != p && !other.isSpectator()
-                && p.distanceToSqr(other) < 48 * 48);
+        boolean alone = Party.near(p,48).isEmpty();
         Cue cue = choose(p, tag, day, dark, alone, mined > 0);
         boolean appeared = false;
         if (day>1 && tag.getInt("chapter")<day && Settings.TENSION.get()>0 && Settings.enabled(SHADOW))
