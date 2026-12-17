@@ -5,6 +5,7 @@ import net.minecraft.gametest.framework.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.gametest.*;
 import net.minecraftforge.registries.ForgeRegistries;
 import static br.thexerex.OriginRules.*;
@@ -61,6 +62,17 @@ public class OriginTests {
     }
 
     @GameTest(template="room")
+    public static void deepRock(GameTestHelper h) {
+        for (var ore:java.util.List.of(Blocks.DEEPSLATE_GOLD_ORE,Blocks.DEEPSLATE_DIAMOND_ORE,
+                Blocks.DEEPSLATE_LAPIS_ORE,Blocks.DEEPSLATE_EMERALD_ORE))
+            h.assertTrue(Ruins.natural(ore.defaultBlockState(),false) && !Ruins.natural(ore.defaultBlockState(),true),"deep ore");
+        for (var keep:java.util.List.of(Blocks.CHEST,Blocks.BEDROCK,Blocks.WATER,Blocks.LAVA,
+                Blocks.DIAMOND_BLOCK,Blocks.RAIL,Blocks.SPAWNER,Blocks.DEEPSLATE_TILES,Blocks.SCULK_SHRIEKER))
+            h.assertTrue(!Ruins.natural(keep.defaultBlockState(),false),"protected "+keep);
+        h.succeed();
+    }
+
+    @GameTest(template="room")
     public static void complex(GameTestHelper h) {
         var level=h.getLevel();
         var settings=new StructurePlaceSettings();
@@ -70,7 +82,7 @@ public class OriginTests {
             h.assertTrue(tpl.filterBlocks(BlockPos.ZERO,settings,s.block()).stream().anyMatch(b->
                     b.pos().equals(new BlockPos(7+s.x(),1,7+s.z()))),"missing station "+s);
         var lab=level.getStructureManager().get(TheXerex.id("laboratory")).orElseThrow();
-        h.assertTrue(lab.filterBlocks(BlockPos.ZERO,settings,net.minecraft.world.level.block.Blocks.CAULDRON)
+        h.assertTrue(lab.filterBlocks(BlockPos.ZERO,settings,Blocks.CAULDRON)
                 .stream().anyMatch(b->b.pos().equals(new BlockPos(2,1,6))),"lab compatibility");
         for (String key:ITEMS) h.assertTrue(ForgeRegistries.ITEMS.containsKey(TheXerex.id(key)),key);
         for (String key:SOUNDS) h.assertTrue(ForgeRegistries.SOUND_EVENTS.containsKey(TheXerex.id("origin_"+key)),key);

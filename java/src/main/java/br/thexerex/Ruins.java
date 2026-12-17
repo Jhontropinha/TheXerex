@@ -48,7 +48,9 @@ final class Ruins extends Feature<NoneFeatureConfiguration> {
                 || state.is(Blocks.DIRT) || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.COARSE_DIRT)
                 || state.is(Blocks.PODZOL) || state.is(Blocks.TUFF)) return true;
         if (!surface) return state.is(BlockTags.COAL_ORES) || state.is(BlockTags.IRON_ORES)
-                || state.is(BlockTags.COPPER_ORES) || state.is(BlockTags.REDSTONE_ORES);
+                || state.is(BlockTags.COPPER_ORES) || state.is(BlockTags.REDSTONE_ORES)
+                || state.is(Blocks.DEEPSLATE_DIAMOND_ORE) || state.is(Blocks.DEEPSLATE_GOLD_ORE)
+                || state.is(Blocks.DEEPSLATE_LAPIS_ORE) || state.is(Blocks.DEEPSLATE_EMERALD_ORE);
         return state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS) || state.is(BlockTags.FLOWERS)
                 || state.is(Blocks.GRASS) || state.is(Blocks.TALL_GRASS) || state.is(Blocks.FERN)
                 || state.is(Blocks.LARGE_FERN) || state.is(Blocks.SNOW) || state.is(Blocks.VINE);
