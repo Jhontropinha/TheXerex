@@ -262,5 +262,65 @@
     "sounds": [
       "thexerex:case_lock"
     ]
+  },
+  "origin_vault": {
+    "subtitle": "subtitles.thexerex.origin_vault",
+    "sounds": [
+      "thexerex:origin_vault"
+    ]
+  },
+  "origin_pulse": {
+    "subtitle": "subtitles.thexerex.origin_pulse",
+    "sounds": [
+      "thexerex:origin_pulse"
+    ]
+  },
+  "origin_shutter": {
+    "subtitle": "subtitles.thexerex.origin_shutter",
+    "sounds": [
+      "thexerex:origin_shutter"
+    ]
+  },
+  "origin_memory": {
+    "subtitle": "subtitles.thexerex.origin_memory",
+    "sounds": [
+      "thexerex:origin_memory"
+    ]
+  },
+  "origin_dial": {
+    "subtitle": "subtitles.thexerex.origin_dial",
+    "sounds": [
+      "thexerex:origin_dial"
+    ]
+  },
+  "origin_trial": {
+    "subtitle": "subtitles.thexerex.origin_trial",
+    "sounds": [
+      "thexerex:origin_trial"
+    ]
+  },
+  "origin_release": {
+    "subtitle": "subtitles.thexerex.origin_release",
+    "sounds": [
+      "thexerex:origin_release"
+    ]
+  },
+  "origin_contain": {
+    "subtitle": "subtitles.thexerex.origin_contain",
+    "sounds": [
+      "thexerex:origin_contain"
+    ]
+  },
+  "origin_collapse": {
+    "subtitle": "subtitles.thexerex.origin_collapse",
+    "sounds": [
+      "thexerex:origin_collapse"
+    ]
+  },
+  "origin_return": {
+    "subtitle": "subtitles.thexerex.origin_return",
+    "sounds": [
+      "thexerex:origin_return"
+    ]
   }
 }

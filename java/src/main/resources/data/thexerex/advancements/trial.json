@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "thexerex:seal"
+    },
+    "title": {
+      "translate": "thexerex.badge.11"
+    },
+    "description": {
+      "translate": "thexerex.goal.11"
+    },
+    "announce_to_chat": false,
+    "show_toast": false,
+    "frame": "challenge",
+    "hidden": false
+  },
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "thexerex:complex"
+}

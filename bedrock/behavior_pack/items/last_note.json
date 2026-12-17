@@ -1,0 +1,18 @@
+{
+  "format_version": "1.21.100",
+  "minecraft:item": {
+    "description": {
+      "identifier": "thexerex:last_note",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:max_stack_size": 1,
+      "minecraft:icon": "thexerex_last_note",
+      "minecraft:display_name": {
+        "value": "item.thexerex.last_note"
+      }
+    }
+  }
+}

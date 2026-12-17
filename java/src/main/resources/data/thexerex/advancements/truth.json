@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "thexerex:zero"
+    },
+    "title": {
+      "translate": "thexerex.badge.15"
+    },
+    "description": {
+      "translate": "thexerex.goal.15"
+    },
+    "announce_to_chat": false,
+    "show_toast": false,
+    "frame": "challenge",
+    "hidden": true
+  },
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "thexerex:trial"
+}

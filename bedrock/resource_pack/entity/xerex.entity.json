@@ -12,22 +12,31 @@
         "xerex": "textures/thexerex/xerex",
         "shadow_eyes": "textures/thexerex/shadow_glowmask",
         "xerex_eyes": "textures/thexerex/xerex_glowmask",
-        "double": "textures/thexerex/double"
+        "double": "textures/thexerex/double",
+        "origins": "textures/thexerex/origins",
+        "origins_eyes": "textures/thexerex/origins_glowmask"
       },
       "geometry": {
         "shadow": "geometry.xerex",
         "xerex": "geometry.xerex",
-        "double": "geometry.thexerex_double"
+        "double": "geometry.thexerex_double",
+        "origins": "geometry.origins"
       },
       "render_controllers": [
         {
-          "controller.render.thexerex.xerex": "q.property('thexerex:variant') != 2"
+          "controller.render.thexerex.xerex": "q.property('thexerex:variant') < 2"
         },
         {
-          "controller.render.thexerex.xerex_eyes": "q.property('thexerex:variant') != 2"
+          "controller.render.thexerex.xerex_eyes": "q.property('thexerex:variant') < 2"
         },
         {
           "controller.render.thexerex.double": "q.property('thexerex:variant') == 2"
+        },
+        {
+          "controller.render.thexerex.origins": "q.property('thexerex:variant') == 3"
+        },
+        {
+          "controller.render.thexerex.origins_eyes": "q.property('thexerex:variant') == 3"
         }
       ],
       "animations": {
@@ -37,11 +46,21 @@
         "chase": "animation.thexerex.xerex.chase",
         "motion": "controller.animation.thexerex.motion",
         "face": "animation.thexerex.face",
-        "speech": "animation.thexerex.speech"
+        "speech": "animation.thexerex.speech",
+        "origin_watch": "animation.thexerex.origins.watch",
+        "origin_walk": "animation.thexerex.origins.walk",
+        "origin_run": "animation.thexerex.origins.run",
+        "origin_chase": "animation.thexerex.origins.chase",
+        "origins": "controller.animation.thexerex.origins"
       },
       "scripts": {
         "animate": [
-          "motion",
+          {
+            "motion": "q.property('thexerex:variant') != 3"
+          },
+          {
+            "origins": "q.property('thexerex:variant') == 3"
+          },
           "face"
         ]
       }

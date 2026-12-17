@@ -9,9 +9,9 @@ import textwrap
 root = Path(__file__).resolve().parents[1]
 java = root / 'java/src/main/resources/data/thexerex'
 bed = root / 'bedrock/behavior_pack'
-sites = ('cabin', 'observer', 'facility', 'laboratory')
-tiles = ('prismarine', 'oxidized_copper', 'amethyst_block', 'crying_obsidian')
-plates = ('001 / 6', '007 / 3', '021 / 9', 'III  I  II')
+sites = ('cabin', 'observer', 'facility', 'laboratory', 'origins')
+tiles = ('prismarine', 'oxidized_copper', 'amethyst_block', 'crying_obsidian', 'gilded_blackstone')
+plates = ('001 / 6', '007 / 3', '021 / 9', 'III  I  II', 'E → W → 0')
 
 
 def save(file, data):
@@ -50,7 +50,87 @@ def encode(root_tag, order):
     return b'\x0a\0\0' + payload(root_tag)
 
 
+def complex_layout():
+    # One 15 x 10 x 15 vault. Coordinates are shared with the server-side station checks.
+    grid = {}
+    def put(x,y,z,name):
+        assert max(abs(x),abs(z)) <= 7 and 0 <= y <= 9
+        grid[x+7,y,z+7] = name
+
+    def gate(x,z,kind):
+        for y,half in enumerate(('lower','upper'),1):
+            put(x,y,z,kind+'_'+half)
+
+    for x in range(-7,8):
+        for z in range(-7,8):
+            boundary = max(abs(x),abs(z)) == 7
+            aisle = abs(x) < 3 or z in (-5,0,5)
+            floor = 'polished_blackstone' if aisle else 'deepslate_tiles'
+            if abs(x)==2 or (z in (-3,3) and abs(x)>2):
+                floor='oxidized_cut_copper'
+            put(x,0,z,floor)
+            put(x,9,z,'polished_blackstone_bricks')
+            for y in range(1,9):
+                if boundary:
+                    put(x,y,z,'polished_basalt' if (x+z)%3 else 'deepslate_tiles')
+                elif abs(x)==3 and z not in (-5,0,5) or z==3 or z==-3 and abs(x)>2:
+                    glass = y in (2,3) and (abs(x)==3 or z==-3)
+                    put(x,y,z,'tinted_glass' if glass else 'polished_blackstone_bricks')
+                elif y==8 and (z%3==0 or abs(x)==2):
+                    put(x,y,z,'cut_copper')
+                elif y==6 and abs(x)>3:
+                    put(x,y,z,'deepslate_tiles')
+    gate(0,-7,'spruce_door')
+    for x in (-5,0):
+        gate(x,3,'iron_door')
+    for y in (1,2):
+        put(5,y,3,'air')
+    # Behind the archive door there is no alternate opening from the core side.
+    for y in range(1,9):
+        put(-3,y,5,'tinted_glass' if y in (2,3) else 'polished_blackstone_bricks')
+        put(3,y,5,'iron_bars')
+    for x in (-5,5):
+        for z in (-5,0,5):
+            put(x,5,z,'sea_lantern')
+            put(x,4,z,'iron_bars')
+            put(x+(1 if x>0 else -1),1,z,'bookshelf')
+        put(x,1,-5,'lectern')
+        put(x,1,0,'cartography_table')
+        put(x,1,-2,'lodestone')
+        put(x,2,-2,'lightning_rod')
+        put(x,1,1,'redstone_lamp')
+        put(x,2,1,'iron_bars')
+        put(x,1,-6,'soul_sand')
+        for y in (2,3,4):
+            put(x,y,-6,'orange_stained_glass' if x<0 else 'red_stained_glass')
+        put(x,1,5,'lectern' if x<0 else 'smithing_table')
+        put(x,1,6,'bookshelf')
+    for z in (-5,0,5):
+        put(0,7,z,'chain')
+        put(0,6,z,'sea_lantern')
+    for x in (-2,2):
+        for z in (-6,-2,2,4,6):
+            for y in range(1,8):
+                put(x,y,z,'crying_obsidian' if (y+z+x)%4 else 'sea_lantern')
+    for x in (-1,1):
+        for y in range(2,6):
+            put(x,y,6,'red_stained_glass')
+        put(x,1,6,'black_concrete')
+    put(0,0,0,'chiseled_polished_blackstone')
+    put(1,0,0,tiles[4])
+    put(0,1,-5,'lectern')
+    put(1,1,-2,'oak_sign')
+    put(0,1,-3,'amethyst_block')
+    put(0,1,1,'cartography_table')
+    put(0,1,5,'lodestone')
+    put(0,2,5,'crying_obsidian')
+    put(0,3,5,'end_rod')
+    return [15,10,15],grid
+
+
 def design(i):
+    if i == 4:
+        return complex_layout()
     r = (4, 6, 7, 7)[i]
     height = (7, 8, 6, 7)[i]
     underground = i >= 2
@@ -192,10 +272,13 @@ def build(i, name):
                 indices.append(state)
                 entry = dict(pos=[x,y,z],state=state)
                 if tile == 'lectern':
-                    page = (4,5,7,20)[i] if z == w//2 else (6 if i == 1 else 8)
+                    if i == 4:
+                        page = {(7,2):11,(2,2):12,(12,2):13,(2,12):16}[x,z]
+                    else:
+                        page = (4,5,7,20)[i] if z == w//2 else (6 if i == 1 else 8)
                     pages = []
                     for strings in lang:
-                        content = strings[f'thexerex.case.text.{page}']
+                        content = strings[f'thexerex.origins.text.{page}' if i==4 else f'thexerex.case.text.{page}']
                         pages.extend(textwrap.wrap(content,155,break_long_words=False))
                     # The screen selects the reader's locale. A book removed by mining
                     # the desk still retains both translations in the vanilla item.

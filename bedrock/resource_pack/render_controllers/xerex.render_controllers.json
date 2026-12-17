@@ -90,6 +90,28 @@
           "prop": "math.mod(math.floor(q.property('thexerex:gear') / 16), 2) == 1"
         }
       ]
+    },
+    "controller.render.thexerex.origins": {
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "geometry": "Geometry.origins",
+      "textures": [
+        "Texture.origins"
+      ]
+    },
+    "controller.render.thexerex.origins_eyes": {
+      "materials": [
+        {
+          "*": "Material.glow"
+        }
+      ],
+      "geometry": "Geometry.origins",
+      "textures": [
+        "Texture.origins_eyes"
+      ]
     }
   }
 }
