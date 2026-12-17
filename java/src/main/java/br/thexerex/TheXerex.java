@@ -33,7 +33,7 @@ public final class TheXerex {
     static final RegistryObject<EntityType<Visitor>> GATO = visitor("el_gato", 0.72f, 1.75f);
     static final RegistryObject<EntityType<Visitor>> XEREX = visitor("xerex", 0.64f, 1.95f);
     static final RegistryObject<EntityType<Visitor>> CRAUDE = visitor("craude", 1.04f, 1f);
-    static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(id("whisper"), () -> "6", "6"::equals, "6"::equals);
+    static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(id("whisper"), () -> "7", "7"::equals, "7"::equals);
 
     // Keep the original registrations first for worlds created with V1.0.0.
     static {
@@ -55,12 +55,12 @@ public final class TheXerex {
             .map(l -> recording("clip_" + l.key())).toList();
 
     static {
-        for (String site : Ruins.NAMES) recording("case_"+site);
+        for (int i=0;i<4;i++) recording("case_"+Ruins.NAMES[i]);
         recording("case_paper");
         recording("case_lock");
     }
 
-    private static RegistryObject<SoundEvent> recording(String name) {
+    static RegistryObject<SoundEvent> recording(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(id(name)));
     }
 
@@ -73,6 +73,7 @@ public final class TheXerex {
         GeckoLib.initialize();
         var bus = FMLJavaModLoadingContext.get().getModEventBus();
         Investigation.ITEMS.register(bus);
+        Origins.register();
         FEATURES.register(bus);
         TYPES.register(bus);
         SOUNDS.register(bus);
@@ -105,6 +106,8 @@ public final class TheXerex {
                 .decoder(b->new Party.Pulse(b.readLong(),b.readInt(),b.readEnum(Cue.class),b.readBlockPos(),b.readUnsignedByte(),b.readBoolean()))
                 .consumerMainThread((s,c)->ClientEffects.schedule(s)).add();
         Investigation.network();
+        Origins.network();
+        MinecraftForge.EVENT_BUS.register(new Origins());
         MinecraftForge.EVENT_BUS.register(new Investigation());
         MinecraftForge.EVENT_BUS.register(new Haunting());
     }

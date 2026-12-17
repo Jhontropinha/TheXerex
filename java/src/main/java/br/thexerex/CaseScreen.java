@@ -55,6 +55,9 @@ final class CaseScreen extends Screen {
     @Override protected void init() {
         int x=width/2-144, y=height/2-62;
         if (page==ARCHIVE) {
+            add(Component.literal("Origins"),x+207,y-25,80,()->{
+                TheXerex.CHANNEL.sendToServer(new Request(ORIGINS,BlockPos.ZERO,"")); onClose();
+            });
             for (int i=0;i<10 && first+i<found.length;i++) {
                 int id=found[first+i];
                 add(has(bits,id)?text("title."+id):Component.literal("+ ").append(text("title."+id)),x+i%2*146,y+i/2*22,142,()->select(id));
@@ -98,7 +101,7 @@ final class CaseScreen extends Screen {
         var head=page==ARCHIVE ? title.copy().append("    "+Integer.bitCount(bits)+"/"+ENTRIES+"   +"+(found.length-Integer.bitCount(bits)))
                 : text(page<ENTRIES?"title."+page:"panel"+(page-ENTRIES));
         if (page>=0 && page<ENTRIES && !has(bits,page)) head=Component.literal("+ ").append(head);
-        g.drawCenteredString(font,head,x,y-82,0xffc297);
+        g.drawCenteredString(font,head,page==ARCHIVE?x-42:x,y-82,0xffc297);
         if (page==ARCHIVE && found.length==0 || page>=0) {
             Component detail=text(page==ARCHIVE?"start":page>=ENTRIES?"code":"text."+page);
             g.drawWordWrap(font,detail,x-132,y-54,264,0xffebd9c3);

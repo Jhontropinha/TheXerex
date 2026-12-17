@@ -11,10 +11,10 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 
 final class Ruins extends Feature<NoneFeatureConfiguration> {
-    static final String[] NAMES = {"cabin","observer","facility","laboratory"};
-    static final int[] RADII = {4,6,7,7};
-    static final Block[] TILES = {Blocks.PRISMARINE,Blocks.OXIDIZED_COPPER,Blocks.AMETHYST_BLOCK,Blocks.CRYING_OBSIDIAN};
-    static final int[] DEPTH = {0,0,24,-28};
+    static final String[] NAMES = {"cabin","observer","facility","laboratory","origins"};
+    static final int[] RADII = {4,6,7,7,7};
+    static final Block[] TILES = {Blocks.PRISMARINE,Blocks.OXIDIZED_COPPER,Blocks.AMETHYST_BLOCK,Blocks.CRYING_OBSIDIAN,Blocks.GILDED_BLACKSTONE};
+    static final int[] DEPTH = {0,0,24,-28,-48};
 
     Ruins() { super(NoneFeatureConfiguration.CODEC); }
 
@@ -28,6 +28,10 @@ final class Ruins extends Feature<NoneFeatureConfiguration> {
         var tile=level.getBlockState(o.east());
         for (int i=0;i<TILES.length;i++) if (tile.is(TILES[i])) return i;
         return -1;
+    }
+
+    static boolean sector(BlockPos pos) {
+        return Math.floorMod(pos.getX(),640)==328 && Math.floorMod(pos.getZ(),640)==328;
     }
 
     static int candidate(double roll, double rate, boolean forest) {
@@ -55,12 +59,13 @@ final class Ruins extends Feature<NoneFeatureConfiguration> {
         if (level.getLevel().dimension()!=Level.OVERWORLD) return false;
         var pos=center(ctx.origin(),42);
         double roll=ctx.random().nextDouble(), rate=Settings.STRUCTURES.get();
-        if (roll>=.071*rate) return false;
+        boolean complex=sector(pos);
+        if (rate<=0 || !complex && roll>=.071*rate) return false;
         // Query the region's existing references, never load neighbors on a worldgen thread.
         if (!level.getChunk(pos).getAllReferences().isEmpty()) return false;
         int y=level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,pos.getX(),pos.getZ())-1;
         boolean forest=level.getBiome(pos.atY(y)).is(BiomeTags.IS_FOREST);
-        int site=candidate(roll,rate,forest);
+        int site=complex?4:candidate(roll,rate,forest);
         if (site<0) return false;
         boolean surface=site<2;
         if (!surface) y=DEPTH[site];

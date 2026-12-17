@@ -76,16 +76,18 @@ public final class Haunting {
                 if (tag.getInt("rareWait")>0) tag.putInt("rareWait",tag.getInt("rareWait")-1);
             }
         }
+        if (Origins.tick(p,day,recording)) return;
         if (recording || (!p.isSleeping() && Recording.update(p, tag, day, mined > 0))) return;
         if (!p.isSleeping()) {
             Investigation.tick(p,tag);
             if (day>=2 && Party.tick(p,day)) return;
         }
         int wait = tag.contains("wait") ? tag.getInt("wait") - 1 : 25 + p.getRandom().nextInt(45);
-        if (day > tag.getInt("chapter") && day > 1) wait = Math.min(wait, 12);
+        if (day > tag.getInt("chapter") && day > 1 && day<=5) wait = Math.min(wait, 12);
         tag.putInt("wait", wait);
         if (wait > 0 || p.isSleeping()) return;
 
+        if (!Origins.manifest(p)) { tag.putInt("wait",50); return; }
         boolean alone = Party.near(p,48).isEmpty();
         Cue cue = choose(p, tag, day, dark, alone, mined > 0);
         boolean appeared = false;

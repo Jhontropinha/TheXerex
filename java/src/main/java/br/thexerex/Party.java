@@ -21,7 +21,7 @@ final class Party {
         if (p instanceof ServerPlayer sp) session(sp).putLong("joined",p.level().getGameTime());
     }
 
-    static CompoundTag session(ServerPlayer p) {
+    static CompoundTag session(Player p) {
         var root=p.getPersistentData();
         if (!root.contains(SESSION,10)) root.put(SESSION,new CompoundTag());
         return root.getCompound(SESSION);
@@ -71,7 +71,7 @@ final class Party {
         var party=new ArrayList<ServerPlayer>();
         party.add(p);
         for (var q:peers) {
-            if (q.getPersistentData().contains(Recording.ACTIVE) || now<session(q).getLong("busy")) return false;
+            if (q.getPersistentData().contains(Recording.ACTIVE) || Origins.occupied(q) || now<session(q).getLong("busy")) return false;
             stage=Math.min(stage,day(q));
             if (party.size()<16) party.add(q);
         }

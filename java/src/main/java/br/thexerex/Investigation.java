@@ -20,7 +20,7 @@ final class Investigation {
     static final List<RegistryObject<Item>> OBJECTS=java.util.stream.IntStream.range(0,5)
             .mapToObj(i -> ITEMS.<Item>register(List.of("fragment","detector","diary","lab_key","record_028").get(i),
                     () -> new Evidence(i+9))).toList();
-    static final int ENTRIES=21, ARCHIVE=-1, SCAN=-2, NO_SCREEN=-3, OFFER=-4, LISTEN=-5;
+    static final int ENTRIES=21, ARCHIVE=-1, SCAN=-2, NO_SCREEN=-3, OFFER=-4, LISTEN=-5, ORIGINS=-6;
     private static final String[] BADGES={"contact","someone","file","who","secret","close"};
     private static final int[] PAGES={4,5,7,20};
     private static final String LAST="thexerex:request";
@@ -40,7 +40,7 @@ final class Investigation {
             String digits=b.readCharSequence(count,java.nio.charset.StandardCharsets.US_ASCII).toString();
             if (digits.chars().anyMatch(c->c<'0' || c>'9')) return invalid;
             boolean ok=switch (action) {
-                case LISTEN,SCAN,ARCHIVE -> count==0 && pos.equals(BlockPos.ZERO);
+                case ORIGINS,LISTEN,SCAN,ARCHIVE -> count==0 && pos.equals(BlockPos.ZERO);
                 case OFFER -> count>=1 && count<=2 && pos.equals(BlockPos.ZERO);
                 case 2,3 -> count==3;
                 default -> false;
@@ -98,6 +98,7 @@ final class Investigation {
 
     static void award(ServerPlayer p,int more,int page,int sound,BlockPos at) {
         int fresh=discover(Progress.data(p),more);
+        if (fresh!=0 && Origins.pages(p)!=0) Origins.goals(p);
         if (fresh==0 && page==NO_SCREEN && sound<0) return;
         for (int i=9;i<=13;i++) if (has(fresh,i)) {
             var item=new ItemStack(OBJECTS.get(i-9).get());
@@ -137,6 +138,7 @@ final class Investigation {
             return;
         }
         if (req.action<0 && !req.digits.isEmpty()) return;
+        if (req.action==ORIGINS) { Origins.book(p,-1); return; }
         if (req.action==LISTEN && Settings.SHARE.get()) {
             Party.session(p).putLong("listen",now+1200);
             p.displayClientMessage(text("listening"),true);
@@ -193,7 +195,7 @@ final class Investigation {
         var level=e.getLevel();
         var o=Ruins.center(pos,pos.getY()-1);
         int site=Ruins.identify(level,o);
-        if (site<0) return;
+        if (site<0 || site==4) return;
         var state=level.getBlockState(pos);
         boolean book=state.is(Blocks.LECTERN) && pos.equals(o.offset(-2,1,0));
         boolean vault=(site==1 || site==3) && state.is(Blocks.LECTERN) && pos.equals(o.offset(0,1,5));
@@ -220,6 +222,7 @@ final class Investigation {
         int items=switch (page) { case 4 -> 1<<9; case 5 -> 1<<10; case 6 -> 1<<11; case 8 -> 1<<13; default -> 0; };
         boolean fresh=!has(b,page);
         award(p,(1<<site)|(1<<page)|items,page,fresh?4:-1,pos);
+        if (book) Origins.revisit(p,site);
         if (page==20 && Settings.RELAY.get()) p.sendSystemMessage(text("relayHint"));
         if (fresh) reaction(p,o,site,page==8);
     }
@@ -237,6 +240,7 @@ final class Investigation {
         var o=Ruins.center(pos,pos.getY()-1);
         int site=Ruins.identify(p.level(),o);
         if (site<0 || Math.max(Math.abs(pos.getX()-o.getX()),Math.abs(pos.getZ()-o.getZ()))>=Ruins.RADII[site]) return;
+        if (site==4) { Origins.enter(p); return; }
         if (!has(bits(p),site)) {
             award(p,1<<site,NO_SCREEN,site,o);
             data.putLong("caseWait",p.level().getGameTime()+180);

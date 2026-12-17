@@ -95,7 +95,10 @@ public final class ClientEffects {
         if (mc.player == null || mc.level == null) return;
         if (scene!=mc.level) { resetEffects(); scene=mc.level; }
         Cue cue = signal.cue();
-        if (cue==SCARE && signal.phase()>=12) {
+        if (cue==SCARE && signal.phase()>=24) {
+            if (!Settings.ORIGIN_JUMPS.get() || signal.phase()==25 && !Settings.PARTY_JUMPS.get()) return;
+            signal=new Signal(cue,signal.at(),0);
+        } else if (cue==SCARE && signal.phase()>=12) {
             if (!Settings.STORY_JUMPS.get()) return;
             signal=new Signal(cue,signal.at(),signal.phase()-12);
         }
@@ -152,6 +155,7 @@ public final class ClientEffects {
     public static void leave(ClientPlayerNetworkEvent.LoggingOut event) { reset(); }
 
     static void reset() {
+        OriginScreen.stopAmbience();
         VoicePlayer.reset();
         resetEffects();
     }
@@ -169,6 +173,7 @@ public final class ClientEffects {
     public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END || Minecraft.getInstance().isPaused()) return;
         var mc = Minecraft.getInstance();
+        if (mc.player==null || !mc.player.isAlive() || scene!=null && mc.level!=scene) OriginScreen.stopAmbience();
         while (ClientModels.FILE.consumeClick()) {
             if (mc.player!=null && mc.screen==null)
                 TheXerex.CHANNEL.sendToServer(new Investigation.Request(Investigation.ARCHIVE,BlockPos.ZERO,""));

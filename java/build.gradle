@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'br.thexerex'
-version = '1.4.0'
+version = '2.0.0'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
@@ -57,12 +57,12 @@ tasks.register('verifyAssets') {
          'west','east','linked','relayHint'].each { assert en["thexerex.case.$it"] }
         def readStory = { path -> new groovy.json.JsonSlurper().parse(new File(story,path),'UTF-8') }
         assert (0..20).every { en["thexerex.case.title.$it"] && en["thexerex.case.text.$it"] }
-        ['fragment','diary','detector','lab_key','record_028'].each { item ->
+        ['fragment','diary','detector','lab_key','record_028','memory','origins_key','zero','core','last_note','seal'].each { item ->
             assert en["item.thexerex.$item"]
             assert parse("models/item/${item}.json").textures.layer0 == "thexerex:item/$item"
             assert new File(assets,"textures/item/${item}.png").isFile()
         }
-        ['contact','someone','file','who','secret','close'].each { key ->
+        ['contact','someone','file','who','secret','close','complex','complete','zero','keeper','origin','trial','freedom','contain','corruption','truth','futures'].each { key ->
             def adv = readStory("advancements/${key}.json")
             assert en[adv.display.title.translate] && en[adv.display.description.translate]
             assert adv.criteria.found.trigger == 'minecraft:impossible'
@@ -70,9 +70,12 @@ tasks.register('verifyAssets') {
         assert readStory('forge/biome_modifier/ruins.json').features == 'thexerex:ruins'
         assert readStory('worldgen/configured_feature/ruins.json').type == 'thexerex:ruins'
         assert readStory('worldgen/placed_feature/ruins.json').feature == 'thexerex:ruins'
-        ['cabin','observer','facility','laboratory'].each { name ->
+        ['cabin','observer','facility','laboratory','origins'].each { name ->
             assert new File(story,"structures/${name}.nbt").length() > 1000
         }
+        assert (0..23).every { en["thexerex.origins.title.$it"] && en["thexerex.origins.text.$it"] }
+        assert 'origins finalePower originRate trialPressure afterRate originVolume originJumps originFX originNews'.split().every { en["thexerex.menu.$it"] }
+        assert parse('sounds.json').size()==52
         parse('sounds.json').each { name, event ->
             assert en[event.subtitle]
             event.sounds.each { sound ->
@@ -104,11 +107,11 @@ tasks.register('verifyAssets') {
                 (0..<pixels.width).any { x -> (pixels.getRGB(x,y) >>> 24) > 0 }
             } : "Empty texture: $texture"
         }
-        ['gato', 'cracked', 'hollow', 'xerex', 'craude', 'craude_lost'].each { model ->
+        ['gato', 'cracked', 'hollow', 'xerex', 'craude', 'craude_lost', 'origins'].each { model ->
             def geometry = parse("geo/${model}.geo.json")['minecraft:geometry'][0]
             def friend = model.startsWith('craude')
             assert geometry.bones.name.contains(friend ? 'leftarm' : 'jaw')
-            def animations = parse("animations/${friend ? 'craude' : model == 'xerex' ? 'xerex' : 'gato'}.animation.json").animations
+            def animations = parse("animations/${friend ? 'craude' : model in ['xerex','origins'] ? model : 'gato'}.animation.json").animations
             assert animations.keySet().containsAll(friend ?
                     ['idle','walk','run','hop','watch','curious','greet','gato','fear','reply','vanish','corrupt'] :
                     ['watch','walk','run','chase'])

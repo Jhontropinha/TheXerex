@@ -71,6 +71,7 @@ public final class ClientModels {
         }
 
         private String variant(Visitor v) {
+            if (v.origins()) return "origins";
             if (v.craude()) return v.lost() ? "craude_lost" : "craude";
             if (v.xerex()) return v.day() == 2 ? "shadow" : "xerex";
             return v.day() >= 5 ? "hollow" : v.day() == 4 ? "cracked" : "gato";
@@ -79,10 +80,10 @@ public final class ClientModels {
             return TheXerex.id("textures/entity/" + variant(v) + ".png");
         }
         @Override public ResourceLocation getModelResource(Visitor v) {
-            return TheXerex.id("geo/" + (v.xerex() ? "xerex" : variant(v)) + ".geo.json");
+            return TheXerex.id("geo/" + (v.xerex() && !v.origins() ? "xerex" : variant(v)) + ".geo.json");
         }
         @Override public ResourceLocation getAnimationResource(Visitor v) {
-            return TheXerex.id("animations/" + (v.craude() ? "craude" : v.xerex() ? "xerex" : "gato") + ".animation.json");
+            return TheXerex.id("animations/" + (v.origins() ? "origins" : v.craude() ? "craude" : v.xerex() ? "xerex" : "gato") + ".animation.json");
         }
     }
 

@@ -36,6 +36,10 @@ final class Settings {
     static final BooleanValue SHARE = server.define("sharing",true);
     static final BooleanValue RELAY = server.define("relay",true);
     static final BooleanValue CHORUS = server.define("chorus",true);
+    static final DoubleValue LATE=server.defineInRange("finalePower",1.,0.,3.);
+    static final DoubleValue ORIGIN_RATE=server.defineInRange("originRate",1.,0.,3.);
+    static final DoubleValue TRIAL=server.defineInRange("trialPressure",1.,0.,2.);
+    static final DoubleValue AFTER=server.defineInRange("afterRate",1.,0.,2.);
     static final EnumMap<Cue, BooleanValue> events = new EnumMap<>(Cue.class);
     static {
         server.push("events");
@@ -66,5 +70,9 @@ final class Settings {
     static final BooleanValue STORY_NEWS = client.define("storyNews",true);
     static final BooleanValue PARTY_JUMPS = client.define("groupJumps",true);
     static final BooleanValue PHANTOMS = client.define("phantoms",true);
+    static final DoubleValue ORIGIN_VOLUME=client.defineInRange("originVolume",.8,0.,1.);
+    static final BooleanValue ORIGIN_JUMPS=client.define("originJumps",true);
+    static final BooleanValue ORIGIN_FX=client.define("originFX",true);
+    static final BooleanValue ORIGIN_NEWS=client.define("originNews",true);
     static final ForgeConfigSpec CLIENT = client.build();
 }

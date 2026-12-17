@@ -141,7 +141,7 @@ final class Recording {
         Start signal = new Start(start, at, actor == null ? -1 : actor.getId(), cave, -1, friend == null ? -1 : friend.getId());
         begin(p, day, signal, day >= 3 && p.getRandom().nextBoolean());
         if (Settings.CHORUS.get()) for (ServerPlayer other : Party.near(p,12)) {
-            if (other.getPersistentData().contains(ACTIVE)) continue;
+            if (Origins.occupied(other) || other.getPersistentData().contains(ACTIVE)) continue;
             var tag = Progress.data(other);
             int stage=Party.day(other);
             if (stage>=2 && ready(tag,min,max)) begin(other,stage,signal,false);

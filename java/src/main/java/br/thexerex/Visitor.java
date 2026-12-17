@@ -20,6 +20,66 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 import static br.thexerex.Cue.*;
 
 public final class Visitor extends PathfinderMob implements GeoEntity {
+    private static final EntityDataAccessor<Boolean> ORIGIN=SynchedEntityData.defineId(Visitor.class,EntityDataSerializers.BOOLEAN);
+    private boolean memory;
+    private int outcome;
+    boolean origins() { return entityData.get(ORIGIN); }
+    boolean finalActor() { return memory && outcome!=0; }
+
+    static Visitor origins(ServerPlayer p,Cue role,BlockPos spot,int outcome) {
+        if (Settings.LATE.get()==0 || !Settings.enabled(role) || role==CRAUDE && !Settings.COMPANION.get()) return null;
+        int day=Party.day(p);
+        var v=spawn(p,day,role,spot,true);
+        if (v==null && spot!=null) v=spawn(p,day,role,null,true);
+        if (v==null) return null;
+        v.memory=true;
+        v.outcome=outcome;
+        v.lifespan=outcome<0?6100:outcome>0?240:420;
+        if (v.xerex()) {
+            v.entityData.set(ORIGIN,true);
+            Origins.record(p,18);
+        }
+        return v;
+    }
+    void link(java.util.List<ServerPlayer> team) {
+        if (team.size()>1 && Settings.GROUP.get() && Settings.PRESSURE.get()>0) {
+            audience=team.stream().mapToInt(Player::getId).toArray();
+            focus=ownerId;
+        }
+    }
+    // The first clean frames leak through the corrupted track when a signal is saved.
+    private boolean playback(ServerPlayer p,Visitor friend,Visitor cat,Visitor x) {
+        if (outcome<0 && !Party.session(p).contains("trial")) { discard(); return true; }
+        if (xerex()) {
+            if (outcome>0) {
+                if (outcome==4 && tickCount>=80) vanish();
+                else if (outcome==3 && distanceToSqr(p)>5) navigate(p,.65);
+                else getNavigation().stop();
+                return true;
+            }
+            if (outcome<0 && (tickCount%160<35 ||
+                    Party.session(p).getCompound("trial").getLong("divert")>Origins.now(p))) {
+                getNavigation().stop();
+                setAggressive(false);
+                setSprinting(false);
+                return true;
+            }
+            return false;
+        }
+        int choice=Origins.choices(p);
+        boolean saved=outcome==1 || outcome==4 || outcome<=0 && (choice&(craude()?1:4))!=0;
+        if (craude()) {
+            entityData.set(LOST,Settings.CORRUPT.get() && !saved && (outcome==3 || (choice&2)!=0 || tickCount%120>90));
+            act(lost()?11:outcome==4?3:outcome==1?6:outcome==2?4:x!=null?8:cat==null?5:7);
+            if (cat!=null && tickCount%120<65) getLookControl().setLookAt(cat,50,45);
+        } else {
+            entityData.set(STAGE,saved && (outcome>0 || tickCount%120<65)?1:outcome==2?4:Math.max(5,Party.day(p)));
+            if (friend!=null && tickCount%100<60) getLookControl().setLookAt(friend,50,45);
+            if (outcome==3 && tickCount%80==0) hideFrom(p);
+        }
+        return true;
+    }
+
     private static final EntityDataAccessor<Integer> STAGE = SynchedEntityData.defineId(Visitor.class, EntityDataSerializers.INT);
     private static final RawAnimation WATCH = RawAnimation.begin().thenLoop("watch");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
@@ -120,9 +180,13 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
             setCustomNameVisible(false);
             getNavigation().stop();
             gaze=0;
+            if (!disappear && day()>=9 && Settings.LATE.get()>0 && Settings.ORIGIN_RATE.get()>0 && random.nextFloat()<.33) {
+                entityData.set(ORIGIN,true);
+                Origins.record(p,18);
+            }
             if (day()>=4 && random.nextDouble()<Settings.SCARES.get()) for (int id:audience) {
                 var q=member(id);
-                if (q!=null) Party.pulse(q,SCARE,blockPosition(),disappear?3:0,false);
+                if (q!=null) Party.pulse(q,SCARE,blockPosition(),origins()?25:disappear?3:0,false);
             }
             if (disappear) vanish();
             else { startled=true; resumeAt=tickCount+24; }
@@ -161,6 +225,7 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
     @Override protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(STAGE, 1);
+        entityData.define(ORIGIN,false);
         entityData.define(COPY,-1);
         entityData.define(POSE, 0);
         entityData.define(LOST, false);
@@ -286,6 +351,11 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
     @Override protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (xerex() || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (player instanceof ServerPlayer p && participant(p) && tickCount >= nextLine) {
+            if (memory) {
+                nextLine=tickCount+70;
+                Origins.message(p,outcome>0?"out"+(outcome-1)+"b":craude()?"warn":"cat");
+                return InteractionResult.SUCCESS;
+            }
             if (Investigation.testimony(p,craude())) {
                 greeting=tickCount+40;
                 nextLine=tickCount+90;
@@ -385,6 +455,7 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
         friendId=friend==null?-1:friend.getId();
         catId=cat==null?-1:cat.getId();
         xId=x==null?-1:x.getId();
+        if (memory && playback(p,friend,cat,x)) return;
         if (craude()) { companionAI(p,cat,x); return; }
         if (copyId()<0 && friend!=null && (!xerex() || !isAggressive()) && (xerex() || tickCount%160<80 || p.getPersistentData().contains(Recording.ACTIVE))) {
             getLookControl().setLookAt(friend,55,35);
@@ -413,7 +484,7 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
         if (tickCount % 10 != 0) return;
         double dist = distanceToSqr(p);
         if (tickCount < hidingUntil && !startled) return;
-        if (xerex() && watched && dist > 7 && (gaze < 45 || encounter != HUNT)) {
+        if (!origins() && xerex() && watched && dist > 7 && (gaze < 45 || encounter != HUNT)) {
             getNavigation().stop();
             if (gaze>80 && random.nextBoolean()) vanish();
             return;
@@ -429,6 +500,7 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
             double chance = .12 + Math.min(day()-4, 6)*.045 + darkness*.002
                     + (level().isNight() ? .12 : 0) + (p.isSprinting() ? .15 : 0);
             chance += Memory.pressure(Progress.data(p),level().isNight());
+            if (origins()) chance*=Settings.LATE.get()*(outcome<0?Settings.TRIAL.get()*2:1.25);
             if (story) chance *= Settings.STORY_FEAR.get();
             if (random.nextDouble() < Settings.PURSUIT.get() * (startled || encounter == HUNT ? 1 : chance * Settings.INTENSITY.get())) {
                 pursueUntil = tickCount + 80 + random.nextInt(200);
@@ -458,7 +530,8 @@ public final class Visitor extends PathfinderMob implements GeoEntity {
                 nextAttack = tickCount + 34;
                 p.hurt(damageSources().mobAttack(this), (float)((xerex() ? 4 : 3) * Settings.DIFFICULTY.get()));
                 if (!triedScare && day() >= 5 && random.nextDouble() < Settings.SCARES.get()) {
-                    if (audience!=null) Party.pulse(p,SCARE,blockPosition(),xerex()?0:1,false);
+                    if (origins()) SCARE.send(p,blockPosition(),audience==null?24:25);
+                    else if (audience!=null) Party.pulse(p,SCARE,blockPosition(),xerex()?0:1,false);
                     else SCARE.send(p, blockPosition(), (story?12:0) + (xerex()?0:1) + (watched ? 0 : 3));
                 }
                 triedScare = true;

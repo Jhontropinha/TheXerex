@@ -47,6 +47,7 @@ public final class VoicePlayer extends AbstractTickableSoundInstance {
         var level = mc.level;
         if (level == null || current != null || !Settings.VOICE.get()) return;
         if (!Recording.timely(level.getGameTime(), signal.tick())) return;
+        OriginScreen.stopAmbience();
         lastStart = signal.tick();
         current = new VoicePlayer(signal, level, Settings.SPATIAL.get());
     }
