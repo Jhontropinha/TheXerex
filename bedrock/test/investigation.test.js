@@ -56,7 +56,7 @@ test('new chunk rates, rare lab and negative-coordinate footprints',()=>{
     assert.equal(sanitize('caseLocal',{storyVolume:-1,storyNews:false}).storyVolume,0);
 });
 
-test('published pack has four little-endian structures, item atlas and both complete case files',()=>{
+test('published pack has five little-endian structures, item atlas and both complete case files',()=>{
     const bp='build/behavior_pack/', rp='build/resource_pack/';
     const json=f=>JSON.parse(readFileSync(f,'utf8'));
     const atlas=json(rp+'textures/item_texture.json').texture_data;

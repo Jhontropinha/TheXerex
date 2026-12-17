@@ -4,10 +4,10 @@
     "name": "The Xerex • Resources",
     "description": "The Xerex • Sounds, creatures and animations",
     "uuid": "18bb4bd5-488a-4aaf-9118-e2a6eb3975d5",
-    "version": [1, 4, 0],
+    "version": [2, 0, 0],
     "min_engine_version": [1, 21, 130]
   },
   "modules": [
-    {"type": "resources", "uuid": "83e28e67-1582-4f91-9949-48c18d978e69", "version": [1, 4, 0]}
+    {"type": "resources", "uuid": "83e28e67-1582-4f91-9949-48c18d978e69", "version": [2, 0, 0]}
   ]
 }

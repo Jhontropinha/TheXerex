@@ -19,7 +19,7 @@ export function chorus(s,tick,cave,sessions) {
     if (!at || !s.cfg.chorus) return;
     for (const t of nearby(s,sessions,12)) {
         const {state,cfg}=t;
-        if (t.day<2 || t.voice || !t.audio.memeEnabled || state.voiceWait==null || state.voiceWait>30 ||
+        if (t.day<2 || t.run || tick<t.sceneUntil || t.voice || !t.audio.memeEnabled || state.voiceWait==null || state.voiceWait>30 ||
             state.voiceAge<60*Math.min(cfg.memeMinMinutes,cfg.memeMaxMinutes)) continue;
         beginVoice(t,tick,cave,undefined,false,at);
         t.p.setDynamicProperty('thexerex:progress',JSON.stringify(t.state));
@@ -68,7 +68,7 @@ export function party(s,tick,sessions,storm) {
     if (s.day<2 || s.voice || p.isSleeping || !cfg.groupIntensity || (!cfg.groupEvents && !cfg.privateEvents)) return;
     if (tick<s.checkParty) return;
     s.checkParty=tick+80+Math.floor(Math.random()*80);
-    const peers=nearby(s,sessions,28);
+    const peers=nearby(s,sessions,28).filter(t=>!t.run && !(tick<t.sceneUntil));
     const split=s.together && !peers.length;
     s.together=!!peers.length;
     if (split && cfg.privateEvents && s.local.phantoms && !(tick<s.split) && Math.random()<.44) {
@@ -81,7 +81,7 @@ export function party(s,tick,sessions,storm) {
     if (!s.nextParty) { s.nextParty=tick+600+Math.random()*800; return; }
     const members=[s,...peers];
     const day=Math.min(...members.map(t=>t.day));
-    if (day<2 || members.some(t=>t.voice || tick<t.reserved)) return;
+    if (day<2 || members.some(t=>t.voice || t.run || tick<t.sceneUntil || tick<t.reserved)) return;
     const until=tick+Math.max(900,(1800+Math.random()*2000)/cfg.groupIntensity);
     for (const t of members) {
         t.nextParty=until+Math.random()*220;

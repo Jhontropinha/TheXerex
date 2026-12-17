@@ -59,11 +59,11 @@ test('operator revoked mid-form, two listeners, sleep, death, dimension, leave a
     assert.equal(ui.length,3);
     assert.ok(!ui.includes('thexerex.menu.party'));
     assert.equal(modal,0);
-    requested=3;
+    requested=4;
     p.playerPermissionLevel=2;
     results=pl=>{pl.playerPermissionLevel=1;return {formValues:[2,0,1,20,.5,true,1,1,2,false]}};
     await show(p);
-    assert.equal(ui.length,8);
+    assert.equal(ui.length,9);
     assert.ok(ui.includes('thexerex.menu.party'));
     assert.equal(world.getDynamicProperty('thexerex:world'),undefined);
     p.playerPermissionLevel=2;

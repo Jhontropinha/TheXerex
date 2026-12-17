@@ -116,8 +116,18 @@ export function manifest(s, key, tick) {
 }
 
 /** @param {import('./types.js').Scene} s */
+export function stopAmbience(s) {
+    if (!s.originSound) return;
+    if (s.p.isValid) {
+        try { s.p.runCommand('stopsound @s thexerex.origin_'+s.originSound); } catch { /* host can disable in-game commands */ }
+    }
+    s.originSound=undefined;
+}
+
+/** @param {import('./types.js').Scene} s */
 export function beginVoice(s,tick,cave,clip=undefined,empty=false,sharedOrigin=undefined) {
     if (s.voice || !s.cfg.memeEnabled || !s.audio.memeEnabled) return;
+    stopAmbience(s);
     s.echo=undefined;
     if (!sharedOrigin && !clip && s.audio.memeEntitySync) {
         if (!s.actor?.isValid && Math.random()<.5) appear(s,'cat',tick,true);

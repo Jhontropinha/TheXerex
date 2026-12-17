@@ -1,11 +1,13 @@
+import {post} from './originRules.js';
 import { Difficulty, GameMode, Player, system, world, WeatherType } from '@minecraft/server';
 import { advance, choose, cooldown, due, initial, remember, rare, rareDelay } from './rules.js';
 import { settings } from './settings.js';
 import { dismiss, distance, speak, think, company } from './visitors.js';
 import { chorus, party, nearby } from './party.js';
-import { endVoice, manifest, scare, voiceTick, echoTick } from './effects.js';
+import { endVoice, stopAmbience, manifest, scare, voiceTick, echoTick } from './effects.js';
 
 import { install, visit, testimony } from './investigation.js';
+import { originTick, originInteract, inTrial } from './origins.js';
 import { survey } from './ruins.js';
 
 const sessions = new Map();
@@ -34,6 +36,7 @@ function leave(id) {
         catch { /* A removed player retains the last one-second checkpoint. */ }
     }
     dismiss(s);
+    stopAmbience(s);
     endVoice(s,true);
 }
 
@@ -50,6 +53,7 @@ world.afterEvents.playerBreakBlock.subscribe(e => {
 world.afterEvents.playerInteractWithEntity.subscribe(e => {
     const s = sessions.get(e.player.id);
     if (!s?.local || !e.target.typeId.startsWith('thexerex:') || s.voice || system.currentTick<s.greet) return;
+    if (originInteract(s,e.target,system.currentTick)) return;
     if (s.actor?.id!==e.target.id && s.friend?.id!==e.target.id) {
         for (const owner of nearby(s,sessions,42)) {
             if (!owner.group?.members.some(m=>m.id===s.p.id && m.token===s.token)) continue;
@@ -103,7 +107,7 @@ function second(s, tick, cfg, events) {
         s.nextSurvey=tick+140;
         survey(dim,at,cfg.structures);
     }
-    if (s.voice || p.isSleeping) return;
+    if (originTick(s,tick,sessions) || s.voice || p.isSleeping) return;
     const hour = clock % 24000;
     const night = hour >= 13000 && hour < 23000;
     const mining = tick < s.miningUntil;
@@ -131,6 +135,7 @@ function second(s, tick, cfg, events) {
     visit(s,tick);
     if (s.day > state.chapter && s.day > 1) state.wait = Math.min(state.wait,12);
     if (--state.wait > 0) return;
+    if (s.origins?.last && !post(s.origins.last,cfg.afterRate,Math.random())) { state.wait=50; return; }
     const ctx = {night, dark, mining, late:night && hour >= 17500,
         cave:at.y<63 && dim.getSkyLightLevel(at)===0, sky:dim.id==='minecraft:overworld',
         storm:storms.has(dim.id.split(':').pop()), present:s.actor?.isValid || s.friend?.isValid || s.watcher?.isValid,
@@ -163,7 +168,7 @@ system.runInterval(() => {
             for (const id of sessions.keys()) leave(id);
             return;
         }
-        const cfg = {...settings(null,'world'),...settings(null,'mind'),...settings(null,'caseWorld'),...settings(null,'party')}, events = settings(null,'events');
+        const cfg = {...settings(null,'world'),...settings(null,'mind'),...settings(null,'caseWorld'),...settings(null,'party'),...settings(null,'origins')}, events = settings(null,'events');
         for (const p of players) {
             if (p.getGameMode() === GameMode.Spectator || p.getComponent('minecraft:health')?.currentValue <= 0) {
                 leave(p.id);
@@ -192,7 +197,7 @@ system.runInterval(() => {
         if (!s.p.isValid) { leave(id); continue; }
         try {
             if (s.cfg && tick>=s.checkParty) {
-                if (s.day>=2 && !s.voice && !s.p.isSleeping && s.active())
+                if (s.day>=2 && !inTrial(s,tick) && !s.voice && !s.p.isSleeping && s.active())
                     party(s,tick,sessions,storms.has(s.p.dimension.id.split(':').pop()));
                 s.checkParty=Math.max(tick+80,s.checkParty);
             }

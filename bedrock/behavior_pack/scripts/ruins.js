@@ -1,10 +1,12 @@
 import { BlockVolume, world } from '@minecraft/server';
+import { sector } from './originRules.js';
 import { center, move, radius, sites, floorY, candidate } from './caseRules.js';
 
-const tiles=['prismarine','oxidized_copper','amethyst_block','crying_obsidian'].map(n=>'minecraft:'+n);
+const tiles=['prismarine','oxidized_copper','amethyst_block','crying_obsidian','gilded_blackstone'].map(n=>'minecraft:'+n);
 const soil=['grass_block','dirt','podzol','coarse_dirt','gravel','stone','granite','diorite','andesite','deepslate','tuff'];
 const rock=[...soil,'air','iron_ore','copper_ore','coal_ore','redstone_ore',
-    'deepslate_iron_ore','deepslate_copper_ore','deepslate_coal_ore','deepslate_redstone_ore'];
+    'deepslate_iron_ore','deepslate_copper_ore','deepslate_coal_ore','deepslate_redstone_ore',
+    'deepslate_diamond_ore','deepslate_gold_ore','deepslate_lapis_ore','deepslate_emerald_ore'];
 const crowns=['air','short_grass','tall_grass','fern','large_fern','vine','snow_layer','dandelion','poppy',
     'brown_mushroom','red_mushroom','lily_of_the_valley','azure_bluet','oxeye_daisy','allium','cornflower',
     ...['oak','birch','spruce','dark_oak','cherry'].flatMap(n=>[n+'_leaves',n+'_log'])];
@@ -20,7 +22,7 @@ export function identify(dim,o) {
 
 /** @param {import('@minecraft/server').Dimension} dim */
 export function placeSite(dim,o,site) {
-    const r=radius[site], h=[7,8,6,7][site];
+    const r=radius[site], h=[7,8,6,7,9][site];
     const zone=(a,b)=>new BlockVolume(move(o,-r,a,-r),move(o,r,b,r));
     if (!dim.isChunkLoaded(o) || o.y<dim.heightRange.min+2 || o.y+h>=dim.heightRange.max) return false;
     if (site<2) {
@@ -32,7 +34,7 @@ export function placeSite(dim,o,site) {
     world.structureManager.place('thexerex:'+sites[site],dim,move(o,-r,0,-r));
     const sign=dim.getBlock(move(o,1,1,-2))?.getComponent('minecraft:sign');
     if (sign) {
-        sign.setText('--- 028 ---\n'+['001 / 6','007 / 3','021 / 9','III  I  II'][site]+'\n↓');
+        sign.setText('--- 028 ---\n'+['001 / 6','007 / 3','021 / 9','III  I  II','E → W → 0'][site]+'\n↓');
         sign.setWaxed(true);
     }
     return true;
@@ -50,7 +52,11 @@ export function survey(dim,at,rate) {
         const marker=dim.getBlock(o);
         if (marker?.typeId!=='thexerex:strata') continue;
         marker.setType('minecraft:stone');
-        const roll=Math.random();
+        if (rate>0 && sector(o)) {
+            placeSite(dim,move(o,0,floorY[4]-42,0),4);
+            return;
+        }
+        const roll=Math.random()*6;
         if (roll>=.426*rate) continue;
         const top=dim.getTopmostBlock(o);
         if (!top) continue;

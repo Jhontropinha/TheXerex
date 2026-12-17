@@ -1,10 +1,10 @@
 {
   "name": "thexerex-bedrock",
-  "version": "1.4.0",
+  "version": "2.0.0",
   "type": "module",
   "private": true,
   "scripts": {
-    "build": "python3 build.py && tsc --noEmit && node --test --test-isolation=none test/*.test.js && node --test --test-isolation=none test/server.integration.js"
+    "build": "python3 build.py && tsc --noEmit && node --test --test-isolation=none test/*.test.js && node --test --test-isolation=none test/server.integration.js && node --test --test-isolation=none test/origins.integration.js"
   },
   "devDependencies": {
     "@minecraft/common": "1.2.0",

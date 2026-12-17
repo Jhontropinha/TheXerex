@@ -11,7 +11,7 @@ src = Path('../java/src/main')
 assets = src / 'resources/assets/thexerex'
 out = Path('build')
 bp, rp = out / 'behavior_pack', out / 'resource_pack'
-version = [1, 4, 0]
+version = [2, 0, 0]
 
 
 def load(path):
@@ -68,7 +68,7 @@ mouth = [round(max(energy[i:i+10]) * 15 / 255) for i in range(0, len(energy), 10
 (bp / 'scripts/timeline.js').write_text(
     f'export const lines = {json.dumps(lines)};\nexport const mouth = {mouth};\n')
 
-items = ['fragment','detector','diary','lab_key','record_028']
+items = ['fragment','detector','diary','lab_key','record_028','memory','origins_key','zero','core','last_note','seal']
 icons = {}
 for item in items:
     definition = load(bp / f'items/{item}.json')['minecraft:item']
@@ -78,7 +78,7 @@ for item in items:
     icons[icon] = {'textures': 'textures/items/'+item}
 shutil.copytree(assets / 'textures/item',rp / 'textures/items')
 write(rp / 'textures/item_texture.json',{'resource_pack_name':'thexerex','texture_name':'atlas.items','texture_data':icons})
-for site in ('cabin','observer','facility','laboratory'):
+for site in ('cabin','observer','facility','laboratory','origins'):
     assert (bp / f'structures/thexerex/{site}.mcstructure').read_bytes().startswith(b'\x0a\0\0')
 write(rp / 'texts/languages.json', ['en_US', 'pt_BR'])
 for locale, talk in [('en_US', 'Talk'), ('pt_BR', 'Conversar')]:
@@ -86,7 +86,9 @@ for locale, talk in [('en_US', 'Talk'), ('pt_BR', 'Conversar')]:
     assert all('thexerex.voice.' + l['key'] in lang for l in lines)
     assert all(lang.get('item.thexerex.'+key) for key in items)
     assert all(lang.get('thexerex.case.'+key+'.'+str(i)) for i in range(21) for key in ['title','text'])
-    assert all(lang.get('thexerex.badge.'+str(i)) for i in range(6))
+    assert all(lang.get('thexerex.badge.'+str(i)) for i in range(17))
+    assert all(lang.get('thexerex.origins.'+key+'.'+str(i)) for i in range(24) for key in ['title','text'])
+    assert all(lang.get('thexerex.menu.'+k) for k in 'origins finalePower originRate trialPressure afterRate originVolume originJumps originFX originNews'.split())
     for key in ('party groupEvents privateEvents imitate copyRate groupIntensity groupChase '
                 'visitorLimit sharing relay chorus phantoms groupJumps').split():
         assert lang['thexerex.menu.'+key]
@@ -114,7 +116,8 @@ for file in sorted((rp / 'sounds/thexerex').glob('*.ogg')):
         assert samples == (line['end'] - line['start']) * 441 // 10, file.name
     sound = {'name': f'sounds/thexerex/{file.stem}', 'stream': voice}
     sounds['thexerex.' + file.stem] = {'category': 'neutral', 'sounds': [sound]}
-assert len(sounds) == 42
+assert len([k for k in sounds if not k.startswith('thexerex.origin_')])==42
+assert len(sounds)==52
 assert all('thexerex.clip_' + line['key'] in sounds for line in lines)
 assert set(sounds) == {'thexerex.'+name for name in load(assets / 'sounds.json')}
 write(rp / 'sounds/sound_definitions.json', {'format_version': '1.14.0', 'sound_definitions': sounds})
@@ -128,7 +131,7 @@ for file in (rp / 'particles').glob('*.json'):
     assert (rp / (tex+'.png')).is_file()
 shutil.copytree(assets / 'geo', rp / 'models/entity', dirs_exist_ok=True)
 animations = load(rp / 'animations/expression.animation.json')['animations']
-for actor, name in [('el_gato', 'gato'), ('xerex', 'xerex'), ('craude', 'craude')]:
+for actor, name in [('el_gato', 'gato'), ('xerex', 'xerex'), ('craude', 'craude'), ('origins', 'origins')]:
     data = load(assets / f'animations/{name}.animation.json')
     data['animations'] = {f'animation.thexerex.{actor}.{k}': v for k, v in data['animations'].items()}
     animations.update(data['animations'])
@@ -145,7 +148,9 @@ for entity in (bp / 'entities').glob('*.json'):
     if entity.stem == 'xerex':
         assert server['properties']['thexerex:gear']['range'] == [0, 31]
         assert server['properties']['thexerex:gear']['client_sync']
-        assert server['properties']['thexerex:variant']['range'] == [0, 2]
+        assert server['properties']['thexerex:variant']['range'] == [0, 3]
+        assert 'iris' in geos[desc['geometry']['origins']]
+        assert set(controllers[desc['animations']['origins']]['states'])=={'watch','walk','run','chase'}
         double = load(rp / 'render_controllers/xerex.render_controllers.json')['render_controllers']['controller.render.thexerex.double']
         names = {next(iter(part)) for part in double['part_visibility']}
         assert len(names)==9 and names <= geos[desc['geometry']['double']]
@@ -168,6 +173,8 @@ for entity in (bp / 'entities').glob('*.json'):
         if geometry == 'geometry.message':
             continue
         for anim in desc.get('animations', {}).values():
+            if anim.startswith('animation.thexerex.origins.') and geometry!='geometry.origins':
+                continue
             if anim not in controllers:
                 assert set(animations[anim]['bones']) <= bones, (anim, geometry)
 
@@ -186,4 +193,4 @@ for pack in (bp, rp):
     archive(file, entries)
     packs.append((file.name, file))
 
-archive(out / 'TheXerex-Bedrock-1.4.0.mcaddon', packs)
+archive(out / 'TheXerex-Bedrock-2.0.0.mcaddon', packs)

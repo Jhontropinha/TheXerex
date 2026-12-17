@@ -1,5 +1,5 @@
-export const sites=['cabin','observer','facility','laboratory'];
-export const radius=[4,6,7,7];
+export const sites=['cabin','observer','facility','laboratory','origins'];
+export const radius=[4,6,7,7,7];
 export const items=['fragment','detector','diary','lab_key','record_028'];
 export const entries=21;
 export const has=(bits,i)=>!!(bits & 1<<i);
@@ -21,8 +21,8 @@ export function solves(b,site,code) {
 }
 export const center=(p,y)=>({x:Math.floor(p.x/16)*16+8,y,z:Math.floor(p.z/16)*16+8});
 export const move=(p,x,y,z)=>({x:p.x+x,y:p.y+y,z:p.z+z});
-export const floorY=[0,0,24,-28];
-// One in six new chunks can carry a marker. Match the per-chunk rates in Ruins.java.
+export const floorY=[0,0,24,-28,-48];
+// Non-Origins markers retain the original one-in-six sampling rate.
 export function candidate(roll,rate,forest) {
     if (!(rate>0)) return -1;
     const n=roll/(6*rate);

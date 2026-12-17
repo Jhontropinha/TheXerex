@@ -6,12 +6,13 @@ import { identify, door } from './ruins.js';
 
 import { bits, notes, proof, arm, linked, canOffer, offer } from './relay.js';
 import { bind } from './party.js';
+import { journal, revisit, enter, useOrigin, originBlock } from './origins.js';
 import { manifest } from './effects.js';
 const property='thexerex:case028';
 const label=name=>({translate:'thexerex.case.'+name});
 const badge=i=>({translate:'thexerex.badge.'+i});
 const hint=(p,key)=>p.onScreenDisplay.setActionBar(label(key));
-const soundNames=[...sites,'paper','lock'];
+const soundNames=[...sites.slice(0,4),'paper','lock'];
 
 /** @param {import('./types.js').Scene} s */
 function play(s,index,location) {
@@ -89,6 +90,7 @@ async function read(s,page=-1,sessions=undefined) {
         if (!found.length) choices.body(label('start'));
         for (const i of found) choices.button(title(i));
         choices.button(label('badges'));
+        choices.button({translate:'thexerex.origins.title'});
         if (s.cfg.sharing) choices.button(label('listen'));
         if (has(b,10)) choices.button(label('scan'));
         const selection=await choices.show(p);
@@ -97,7 +99,8 @@ async function read(s,page=-1,sessions=undefined) {
             const unlocked=badges(b);
             const list=Array.from({length:6},(_,i)=>[{text:has(unlocked,i)?'§a+ ':'§7– '},badge(i),{text:'§r\n'}]).flat();
             if ((await new ActionFormData().title(label('badges')).body({rawtext:list}).button(label('back')).show(p)).canceled) return;
-        } else if (s.cfg.sharing && selection.selection===found.length+1) {
+        } else if (selection.selection===found.length+1) return journal(s,sessions);
+        else if (s.cfg.sharing && selection.selection===found.length+2) {
             s.listen=system.currentTick+1200;
             hint(p,'listening');
             return;
@@ -128,6 +131,7 @@ export function visit(s,tick) {
     const o=center(at,Math.floor(at.y)-1);
     const site=identify(p.dimension,o);
     if (site<0 || Math.max(Math.abs(Math.floor(at.x)-o.x),Math.abs(Math.floor(at.z)-o.z))>=radius[site]) return;
+    if (site===4) { enter(s); return; }
     if (award(s,1<<site)) {
         s.storyWait=tick+180;
         play(s,site,o);
@@ -150,7 +154,7 @@ export function visit(s,tick) {
 function station(dim,pos) {
     const o=center(pos,pos.y-1);
     const site=identify(dim,o);
-    if (site<0) return;
+    if (site<0 || site===4) return;
     const x=pos.x-o.x,z=pos.z-o.z, block=dim.getBlock(pos)?.typeId;
     if (site===3 && Math.abs(x)===5 && z===0 && block==='minecraft:redstone_lamp') return {site,o,side:Math.sign(x)};
     if (x===-2 && z===0 && block==='minecraft:lectern') return {site,o,page:[4,5,7,20][site]};
@@ -212,6 +216,7 @@ export async function inspect(s,pos,active,sessions=undefined) {
         play(s,lock?5:4,pos);
         react(s,o,site,lock || page===8);
     }
+    if (page===[4,5,7,20][site]) revisit(s,site);
     if (page===20 && s.cfg.relay) p.sendMessage(label("relayHint"));
     await read(s,page,sessions);
 }
@@ -228,7 +233,8 @@ export function install(sessions) {
         const file=p.isSneaking && type==='minecraft:clock';
         const stationHere=['minecraft:lectern','minecraft:bookshelf','minecraft:cartography_table','minecraft:redstone_lamp'].includes(e.block.typeId)
             && station(p.dimension,e.block.location);
-        if (!file && !stationHere && item<0) return;
+        const origin=!file && originBlock(p.dimension,e.block.location,e.block.typeId,type);
+        if (!origin && !file && !stationHere && item<0) return;
         const id=p.id, s=sessions.get(id);
         if (!s?.story) return;
         e.cancel=true;
@@ -238,6 +244,7 @@ export function install(sessions) {
         system.run(async ()=>{
             try {
                 if (!p.isValid || sessions.get(id)!==s) return;
+                if (origin) return await useOrigin(s,pos,origin,sessions);
                 if (item>=0) {
                     p.setDynamicProperty(property,bits(p)|(1<<(9+item)));
                     if (item===2 || item===4) award(s,1<<(item===2?6:8));

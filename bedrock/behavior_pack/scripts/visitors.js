@@ -87,6 +87,8 @@ function spot(p, cue, day) {
 export function dismiss(s) {
     for (const a of [s.actor,s.friend,s.watcher,s.board]) if (a?.isValid) a.remove();
     s.actor=s.friend=s.watcher=s.board=undefined;
+    s.originActor=undefined;
+    s.flashback=0;
     s.group=undefined;
     s.echo=undefined;
 }
@@ -192,7 +194,9 @@ function imitate(s,tick,p,dist,sessions) {
     const age=tick-s.born;
     if (age>340 || s.gaze>=40 || age>40 && dist<2.5) {
         a.nameTag='';
-        property(a,'variant',1);
+        const reveal=s.group.day>=9 && s.cfg.finalePower && s.cfg.originRate && Math.random()<.33;
+        property(a,'variant',reveal?3:1);
+        if (reveal) s.originActor=a.id;
         property(a,'gear',0);
         s.group.copy=undefined;
         s.gaze=0;
@@ -200,7 +204,7 @@ function imitate(s,tick,p,dist,sessions) {
         const vanish=Math.random()<.31;
         if (s.group.day>=4 && Math.random()<s.cfg.scareChance) for (const m of s.group.members) {
             const t=member(s,m.id,sessions);
-            if (!t || t.voice || !t.local.groupJumps || !t.local.jumpscares || !t.events.scare) continue;
+            if (!t || t.voice || reveal && !t.story?.originJumps || !t.local.groupJumps || !t.local.jumpscares || !t.events.scare) continue;
             const at=offset(t.p.getHeadLocation(),t.p.getViewDirection(),vanish?1.8:1);
             if (t.p.dimension.isChunkLoaded(at)) t.p.spawnParticle('thexerex:face',at);
             if (t.local.volume) t.p.playSound('thexerex.scare',{location:a.location,volume:t.local.volume});
@@ -229,6 +233,15 @@ export function think(s, tick, scare, sessions=undefined) {
         s.actor=undefined;
         return;
     }
+    const origin=!!s.originActor && s.originActor===a.id;
+    if (origin && (tick<s.sceneUntil || a.typeId==='thexerex:el_gato' || s.run && (tick<s.run.divert || (tick-s.born)%160<35))) {
+        if (a.typeId==='thexerex:el_gato') property(a,'variant',catVariant(s,tick));
+        const approach=tick<s.sceneUntil && s.origins.last===3 && dist>2;
+        if (approach) step(a,p.location,.1,s.side);
+        a.lookAt(s.friend?.isValid && tick%100<60?s.friend.getHeadLocation():o);
+        property(a,'motion',approach?1:0);
+        return;
+    }
     const seeking = s.friend?.isValid && (s.voice || s.cue==='search' && tick-s.born<100);
     a.lookAt(seeking ? s.friend.getHeadLocation() : o);
     if (seeking && !s.voice && distance(a.location,s.friend.location)>2) {
@@ -254,7 +267,7 @@ export function think(s, tick, scare, sessions=undefined) {
         return;
     }
     const hostile = day >= 4 && listener.day>=4 && listener.canAttack() && (!s.group || s.cfg.groupChase) && (s.cfg.pursuit ?? 1)>0;
-    if (a.typeId==='thexerex:xerex' && watched && dist>2.6 && (s.gaze<40 || s.cue!=='hunt')) {
+    if (!origin && a.typeId==='thexerex:xerex' && watched && dist>2.6 && (s.gaze<40 || s.cue!=='hunt')) {
         property(a,'motion',0);
         if (s.gaze>80) a.remove();
         return;
@@ -286,6 +299,7 @@ export function think(s, tick, scare, sessions=undefined) {
             chance+=.011*(state.flight-state.combat)+(state.company ? -.12 : 0)+.006*state.nights*(s.night?1:-1);
             if (tick<s.miningUntil) chance+=.09;
         }
+        if (origin) chance*=s.cfg.finalePower*(s.run?s.cfg.trialPressure*2:1.25);
         if (Math.random() < (s.cue==='hunt' ? 1 : chance*s.cfg.difficulty)*(s.cfg.pursuit ?? 1)) s.chase = tick + 90 + Math.random()*90;
         else if (s.gaze > 40 && Math.random() < .5) return dismiss(s);
     }
@@ -306,6 +320,7 @@ export function think(s, tick, scare, sessions=undefined) {
         p.applyDamage(Math.max(1,Math.round(3*s.cfg.difficulty)));
         if (!s.scared && day >= 5 && Math.random() < s.cfg.scareChance) {
             s.scared = true;
+            if (origin && !listener.story?.originJumps) return;
             if (s.group) {
                 if (listener.local.groupJumps) scare({...listener,actor:a,friend:undefined});
             } else if (a.id!==s.siteActor || s.story?.storyJumps) scare(s);
@@ -334,14 +349,19 @@ export function companion(s,tick,cue='craude',fixed=undefined) {
 }
 
 /** @param {import('./types.js').Scene} s */
-export function observe(s,tick) {
-    if (!s.events.watcher || !s.cfg.appearanceFrequency || s.watcher?.isValid || s.actor?.typeId==='thexerex:xerex') return;
+export function observe(s,tick,fixed=undefined,cat=false) {
+    if (!s.events[cat?'cat':'watcher'] || !s.cfg.appearanceFrequency || s.watcher?.isValid || !cat && s.actor?.typeId==='thexerex:xerex') return;
     if (full(s)) return;
-    const pos=spot(s.p,'watcher',s.day);
+    const pos=(fixed && floor(s.p.dimension,fixed)) || spot(s.p,cat?'cat':'watcher',s.day);
     if (!pos) return;
-    s.watcher=s.p.dimension.spawnEntity('thexerex:xerex',pos);
+    s.watcher=s.p.dimension.spawnEntity(cat?'thexerex:el_gato':'thexerex:xerex',pos);
     property(s.watcher,'variant',1);
     s.gazeUntil=tick+320;
+}
+
+function catVariant(s,tick) {
+    const end=tick<s.sceneUntil?s.origins.last:0;
+    return end===1 || end===4 || !end && (s.origins.choice&4) && tick%120<65?0:end===2?1:2;
 }
 
 /** @param {import('./types.js').Scene} s */
@@ -351,7 +371,12 @@ export function company(s,tick,sessions=undefined) {
     const x=s.watcher?.isValid ? s.watcher : cat ? undefined : s.actor;
     if (s.watcher && !s.watcher.isValid) s.watcher=undefined;
     if (s.watcher?.isValid) {
-        if (tick>s.gazeUntil || !s.events.watcher || !s.cfg.appearanceFrequency) s.watcher.remove();
+        const guide=s.watcher.typeId==='thexerex:el_gato';
+        if (tick>s.gazeUntil || !s.events[guide?'cat':'watcher'] || !s.cfg.appearanceFrequency) s.watcher.remove();
+        else if (guide) {
+            property(s.watcher,'variant',catVariant(s,tick));
+            s.watcher.lookAt((f?.isValid && tick%120<60?f:p).getHeadLocation());
+        }
         else {
             const target=f?.isValid ? f : cat ?? p;
             s.watcher.lookAt(target.getHeadLocation());
@@ -365,6 +390,14 @@ export function company(s,tick,sessions=undefined) {
     const d=distance(f.location,p.location);
     if (d>42 || !s.cfg.companion || !s.cfg.appearanceFrequency || tick>=s.until || (s.finish && tick>=s.finish)) {
         f.remove(); s.friend=undefined; return;
+    }
+    if (tick<s.flashback && !s.voice) {
+        const end=tick<s.sceneUntil?s.origins.last:0;
+        s.lost=s.cfg.corruption && (end===3 || !end && !(s.origins.choice&1) && ((s.origins.choice&2)!==0 || tick%120>90));
+        property(f,'variant',Number(s.lost));
+        property(f,'motion',s.lost?11:end===1?6:end===4?3:end===2?4:s.run?8:5);
+        f.lookAt((s.watcher?.isValid && tick%120<60?s.watcher:p).getHeadLocation());
+        return;
     }
     if (!s.cfg.corruption && s.lost) { property(f,'variant',0); s.lost=false; }
     if (s.lost && s.local.lightingEffects && s.local.atmosphere && tick%20<4) p.spawnParticle('thexerex:ember',f.getHeadLocation());

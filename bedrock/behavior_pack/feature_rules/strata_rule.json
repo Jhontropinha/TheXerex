@@ -6,6 +6,6 @@
       "placement_pass": "final_pass",
       "minecraft:biome_filter": {"test": "has_biome_tag", "operator": "==", "value": "overworld"}
     },
-    "distribution": {"iterations": 1, "scatter_chance": {"numerator":1,"denominator":6}, "x": 8, "y": 42, "z": 8}
+    "distribution": {"iterations": 1, "x": 8, "y": 42, "z": 8}
   }
 }
