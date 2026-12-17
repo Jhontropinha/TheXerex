@@ -1,9 +1,9 @@
 ![The Xerex — 28 GB, 05 dias](cover.png)
 
-# The Xerex · V1.4.0 | Multiplayer Horror Update
+# The Xerex · V2.0.0 | Origins
 
 [![Build](https://github.com/Jhontropinha/TheXerex/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Jhontropinha/TheXerex/actions/workflows/build.yml)
-![Version](https://img.shields.io/badge/version-1.4.0-9d3335)
+![Version](https://img.shields.io/badge/version-2.0.0-9d3335)
 ![Java](https://img.shields.io/badge/Java-17-c78343)
 ![Forge](https://img.shields.io/badge/Forge-47.3.0-43536c)
 ![Bedrock](https://img.shields.io/badge/Bedrock-1.21.130%2B-467448)
@@ -20,7 +20,31 @@ Um terror psicológico inspirado no meme brasileiro do ShareX. Cada jogador tem 
 | 2 | Perguntas insistentes, passos, batidas e uma gravação sem origem aparente. |
 | 3 | Craude deixa mensagens e placas temporárias. Xerex aparece quando você desvia o olhar. |
 | 4 | El Gato se transforma. Interferências e encontros hostis se tornam possíveis. |
-| 5 em diante | Perseguições, sustos e aparições mais intensas. Tente interromper a linha de visão. |
+| 5 | Perseguições, sustos e aparições mais intensas. Tente interromper a linha de visão. |
+| 6 | Uma foto impossível convida você a revisitar os postos abandonados. |
+| 7 | O relato de Craude diverge dos registros de observação. |
+| 8 | Um sinal retorna ao Laboratório 028. |
+| 9 | Os três visitantes podem dividir o mesmo corredor. |
+| 10 | O último turno fica disponível para quem investigou o incidente. |
+
+## Origins · O último turno
+
+A câmera registrou o minuto seguinte. Você tem a foto no bolso e ainda não entrou na sala. Quem a colocou ali?
+
+**Abra o arquivo** com **J** no Java ou agache-se e toque um bloco com o **relógio** na Bedrock. Entre em **Origins**. O arquivo original conserva as 21 descobertas pessoais e as cópias compartilhadas. A nova seção acrescenta 24 registros, incluindo os desfechos. São **45 descobertas e 17 conquistas**. As da Bedrock pertencem ao add-on.
+
+1. A partir do sexto dia, confira o fragmento de memória. Volte aos atris dos postos, inclusive em mundos antigos. No oitavo dia, retorne ao laboratório com seu próprio Arquivo 028. Não há data limite.
+2. A Chave Origins indica setores candidatos no mundo normal. Procure em **terreno novo** e escave pela lateral. Cada setor pode ser descartado por terreno inadequado ou ocupado. A chave permite percorrer 25 candidatos ao redor do ponto de consulta, sem carregar os chunks. Se necessário, caminhe até outra região e abra o mapa de novo.
+3. No **Complexo Origins**, explore a galeria dos obturadores, os postos de voz e de imagem, a oficina, o arquivo lacrado e a câmara de contenção. Procure o registro final de Craude e o Arquivo Zero. Compare as duas trilhas antes de decidir o que preservar.
+4. No décimo dia, depois de ler os atris e decidir nas mesas laterais, inicie o circuito na mesa central. As cargas do núcleo são limitadas. A mesa permite gastar a reserva para ganhar alguns segundos. O dispositivo de contenção abre outra possibilidade.
+
+**Sozinho ou em dupla** · Para jogar em dupla, escolham a mesma mesa com até 60 segundos de diferença. Cada um precisa cumprir os requisitos pessoais. Dividam os contatos e confirmem a mesma decisão junto ao núcleo dentro de 30 segundos. Sair da sala, morrer, desconectar ou deixar o tempo acabar cancela a tentativa. Voltem à mesa para recomeçar. Outros jogadores mantêm sua própria história.
+
+**Pós-jogo** · Há quatro desfechos, incluindo um secreto. O último altera a frequência das manifestações. O histórico registra as escolhas mais recentes de cada desfecho. Volte às mesas para tentar outro caminho sem apagar a investigação. Cada item de Origins deixa um registro permanente que preserva sua função em caso de perda. O mundo continua jogável.
+
+**O que mudou no terror** · Observe os olhos de Xerex e o movimento dos sete obturadores. Craude e El Gato reagem aos sinais que você escolheu preservar. Dez sons originais acompanham a nova forma, as memórias, o circuito e seus desfechos. Os 42 sons anteriores continuam presentes.
+
+**Opções** · Administradores ajustam `finalePower`, `originRate`, `trialPressure` e `afterRate` na página Origins. A pressão em zero permite fazer o circuito com mais tempo e sem a perseguição do confronto. Em cada cliente, a página de investigação controla `originVolume`, `originFX`, `originJumps` e `originNews`. As mensagens necessárias para jogar continuam disponíveis.
 
 ## Multiplayer Horror Update
 
@@ -53,7 +77,7 @@ Uma câmera dentro de um armário. Uma cadeira vazia que você tem certeza de es
 
 **Para começar**, explore regiões novas do mundo normal. Procure uma cabana na floresta ou as janelas da casa do observador. Interaja com os atris. Os arquivos 001, 007, 014, 021 e 028 guardam uma parte da história. Examine as estantes, compare os registros de turno e use as mesas de cartografia dos corredores como painéis. A instalação subterrânea e o laboratório raro têm profundidades diferentes. O dispositivo de observação ajuda a encontrá-los.
 
-**Para consultar as 21 descobertas**, pressione **J** no Java. Na Bedrock, agache-se com um **relógio** e interaja com um bloco. O registro guarda lugares, objetos, documentos, testemunhos e enigmas resolvidos por jogador. A investigação é opcional e deixa os cinco dias seguirem seu curso. A história continua em aberto.
+**Para consultar as 21 descobertas iniciais**, pressione **J** no Java. Na Bedrock, agache-se com um **relógio** e interaja com um bloco. O registro guarda lugares, objetos, documentos, testemunhos e enigmas resolvidos por jogador. A investigação é opcional e mantém o relógio individual da campanha.
 
 | Objeto | Uso |
 | --- | --- |
@@ -77,21 +101,21 @@ Capturas do cliente Forge em um mundo de teste. O corpo laranja, os dois braços
 
 O lugar que você visita toda madrugada pode deixar de ser seguro. As entidades levam em conta seus trajetos, abrigos, locais de mineração, exposição à escuridão, combates, fugas e outros jogadores. A memória mantém até oito pontos de interesse por pessoa na dimensão atual e perde detalhes antigos. Fica nos dados do mundo. Xerex pode observar de um telhado, esperar atrás de obstáculos, parar quando você olha e voltar depois de perder o interesse aparente.
 
-Ao longo dos cinco estágios, períodos de calma alternam com passos que acompanham você, batidas de lados diferentes, silhuetas, sombras, vozes sem origem e manifestações durante tempestades. Há sustos sonoros, aparições periféricas e imagens próprias dos três personagens. Com as opções padrão, o sorteio dos eventos mais raros usa esperas de 75 a 225 minutos ativos, além das condições do encontro. A lua partida, a vigília de Craude e o encontro dos três podem levar horas para acontecer.
+Ao longo dos dez estágios, períodos de calma alternam com passos que acompanham você, batidas de lados diferentes, silhuetas, sombras, vozes sem origem e manifestações durante tempestades. Há sustos sonoros, aparições periféricas e imagens próprias dos três personagens. Com as opções padrão, o sorteio dos eventos mais raros usa esperas de 75 a 225 minutos ativos, além das condições do encontro. A lua partida, a vigília de Craude e o encontro dos três podem levar horas para acontecer.
 
-**Validação da V1.4.0** · Em Linux, foram usados o cliente Forge com servidor integrado em cópia de um mundo anterior, um participante simulado e o servidor de GameTests. Verificamos imitação, arquivo, relé, reprodução completa, pausa, morte, troca de dimensão e saída. Nos servidores Bedrock 1.21.130.3 e 1.26.70.3, os testes instrumentados executaram scripts, estruturas, lâmpadas, portas e entidades reais com jogadores simulados. As simulações de 2, 8 e 32 sessões conferem limites de consultas. Continuam pendentes clientes reais simultâneos, latência em rede, diferentes launchers, instalações modificadas, dispositivos móveis, importação e apresentação audiovisual em cliente Bedrock.
+**Validação da V2.0.0** · Em Linux, foram usados o cliente Forge com servidor integrado em cópia de um mundo anterior, um participante simulado e o servidor de GameTests. O teste instrumentado conferiu o arquivo da V1.4.0, os contatos em dupla, o consentimento, a reprodução completa, pausa, morte, troca de dimensão e saída. Nos servidores Bedrock 1.21.130.3 e 1.26.70.3, os testes instrumentados executaram os cinco modelos de estrutura, as portas, os itens, a nova forma e o circuito com jogador simulado. As simulações de 2, 8 e 32 sessões conferem limites de consultas. Continuam pendentes clientes reais simultâneos, latência em rede, diferentes launchers, instalações modificadas, dispositivos móveis, importação e apresentação audiovisual em cliente Bedrock.
 
 ## Java Edition
 
 1. Use **Minecraft Java 1.20.1**, Java 17 e [Forge 47.3.0](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.20.1.html).
-2. Baixe [GeckoLib 4.8.6 para Forge 1.20.1](https://modrinth.com/mod/geckolib/version/l8N3pwg6) e `TheXerex-Java-1.4.0.jar`. Se escolheu o ZIP, extraia o JAR.
+2. Baixe [GeckoLib 4.8.6 para Forge 1.20.1](https://modrinth.com/mod/geckolib/version/l8N3pwg6) e `TheXerex-Java-2.0.0.jar`. Se escolheu o ZIP, extraia o JAR.
 3. Coloque os dois JARs na pasta `mods` da instância e inicie o perfil Forge. Ao atualizar, retire o JAR anterior. Os dados de progresso das versões anteriores são preservados. O protocolo de rede mudou, então atualize servidor e clientes juntos.
 
 Pressione **X** no mundo ou abra **Mods → The Xerex → Config**. A tecla pode ser redefinida. Use as setas para mudar de página e **Restaurar página** para voltar aos padrões. Em servidores remotos, o menu mostra apenas os efeitos locais. No servidor dedicado, edite `config/thexerex-common.toml` com o servidor parado.
 
 ## Bedrock Edition
 
-1. Use **Bedrock 1.21.130 ou mais recente** com suporte à Script API estável. Baixe `TheXerex-Bedrock-1.4.0.mcaddon` e abra o arquivo com o Minecraft. Aguarde a importação dos dois pacotes.
+1. Use **Bedrock 1.21.130 ou mais recente** com suporte à Script API estável. Baixe `TheXerex-Bedrock-2.0.0.mcaddon` e abra o arquivo com o Minecraft. Aguarde a importação dos dois pacotes.
 2. Nas configurações do mundo, ative **The Xerex • Behavior** e confirme **The Xerex • Resources** em Pacotes de Recursos. Inicie o mundo. Os pacotes usam `@minecraft/server` 2.4.0 e `@minecraft/server-ui` 2.0.0, sem exigir experimentos.
 3. Para configurar, **agache-se com uma bússola na mão e interaja com um bloco**. Cada jogador ajusta os próprios efeitos. Operadores também configuram o mundo e os eventos. Marque a opção de restauração e envie o formulário para redefinir a página.
 
@@ -133,11 +157,26 @@ O Forge gera cada local como um recurso de bioma dentro de um chunk. Na Bedrock,
 | `clips` e `listenClips` | Permitem as falas isoladas no mundo e a reprodução para o ouvinte, respectivamente. |
 | `atmosphere` e `scareChance` | Ajustam os efeitos locais e a chance de susto definida pelo servidor. |
 
-Ao atualizar o add-on, importe a versão nova e verifique se os dois pacotes ativos exibem **1.4.0**. Os UUIDs originais foram preservados.
+Ao atualizar o add-on, importe a versão nova e verifique se os dois pacotes ativos exibem **2.0.0**. Os UUIDs originais foram preservados.
 
 ## English
 
-A five-day psychological horror story inspired by a Brazilian ShareX meme. Talk to El Gato on day one. Unsettling questions and recorded voices follow on day two. Craude leaves warnings as Xerex begins watching on day three. El Gato changes on day four. From day five, expect chases and sudden scares. Darkness, mining, isolation and exploration influence encounters. Progress is saved per player. Offline time does not count. Storage and disconnect warnings are fictional.
+A ten-stage psychological horror story inspired by a Brazilian ShareX meme. Talk to El Gato on day one. Unsettling questions and recorded voices follow on day two. Craude leaves warnings as Xerex begins watching on day three. El Gato changes on day four. From day five, expect chases and sudden scares. Darkness, mining, isolation and exploration influence encounters. Progress is saved per player. Offline time does not count. Storage and disconnect warnings are fictional.
+
+### Origins · The last shift
+
+An image from the next minute is already in your pocket. Who put it there? Open **J** on Java or **sneak and touch a block with a clock** on Bedrock. Choose **Origins**. The original 21 discoveries and shared copies carry over. The new archive adds 24 records including endings, for **45 discoveries and 17 achievements**. Bedrock badges are internal to the add-on.
+
+- On days six and seven, examine the memory fragment and revisit the abandoned outposts. From day eight, bring your own File 028 back to the lab. Old lecterns still work. There is no deadline.
+- The Origins key points to candidate sectors in the Overworld. Search **new terrain** and dig in from the side. Occupied or unsuitable sites can be empty. Cycle through 25 nearby candidates without loading chunks, or travel further and reopen the map.
+- On day nine, the three visitors may appear together. In the **Origins Complex**, follow the shutter gallery to the voice and image stations, workshop, sealed archive and containment chamber. Seek Craude’s last note and File Zero. Make your choices at the side tables. Look for the containment device.
+- From day ten, once you have read the lecterns and chosen both signals, use the central table to start a timed circuit. The corrupted core has limited power. Spend the reserve at the table to buy a few seconds.
+
+**Solo or duo** · Choose the same table within 60 seconds. Both players need their own evidence. Split the contacts and confirm the same choice at the core within 30 seconds of each other. Leaving, dying, disconnecting or running out of time cancels the attempt. Restart at the table. Other players keep their own stories.
+
+**Post-game** · Four endings await, including a secret one. The latest ending changes the rate of hauntings. Review the most recent decisions for each ending, explore further or replay from the side tables. The archive preserves the function of lost relics. Play continues in the same world.
+
+Watch the seven shutters around Xerex. Craude and El Gato respond to the signals you save. Ten original sounds join the previous 42 tracks. Operators can adjust `finalePower`, `originRate`, `trialPressure` and `afterRate` on the Origins page. Zero pressure extends the timer and disables the encounter chase. Personal investigation settings include `originVolume`, `originFX`, `originJumps` and `originNews`. Essential instructions remain available.
 
 ### Multiplayer Horror Update
 
@@ -157,10 +196,10 @@ Use the same files for every launcher that meets the edition’s requirements. T
 
 ### The Mystery Update · Incident 028
 
-A cupboard camera caught the cabin before anyone unpacked the computer. Was Xerex ever just a screen capture tool? Investigate at your own pace. This optional mystery has no final ending and runs independently of the five-day progression.
+A cupboard camera caught the cabin before anyone unpacked the computer. Was Xerex ever just a screen capture tool? Investigate at your own pace. This optional investigation keeps its own archive alongside the ten stages.
 
 - Explore newly generated Overworld terrain for a forest cabin or the observer’s house. Read the lecterns. Compare files 001, 007, 014, 021 and 028. Watch for a projecting shelf, signs, map tables and unusual doorways in the underground facility and the rare laboratory.
-- Press **J** in Java or **sneak and tap a block with a clock** in Bedrock. The case file tracks 21 discoveries per player, including locations, documents, objects, accounts and puzzles. Six Java advancements have in-pack equivalents in the Bedrock case file, separate from platform achievements.
+- Press **J** in Java or **sneak and tap a block with a clock** in Bedrock. The case file tracks the first 21 personal discoveries, including locations, documents, objects, accounts and puzzles. Six Java advancements have in-pack equivalents in the Bedrock case file, separate from platform achievements.
 - Try the corrupted fragment on a shelf, scan loaded chunks with the observation device, read Craude’s diary, present the lab key and revisit Record 028. Use items in hand in Java or interact with a block holding one in Bedrock. Your case retains imprints, a scanner and document copies. Codes can be retried without losing items. Opening a shared door leaves other players’ clues intact.
 - Ask Craude and El Gato about what you found. Six new sounds accompany discoveries, locks and abandoned sites. A corridor can become a pursuit route.
 
@@ -180,9 +219,9 @@ The local behavior model keeps up to eight frequently visited spots in the curre
 
 Adjust volume, spatial audio, subtitles, animation sync, jumpscares, lighting and distortions locally. Flashes and intense light are off by default. Peaceful and Creative prevent attacks. World settings include progression, difficulty, individual events and voice timing. Frequency above 1 favors shorter waits within the configured range.
 
-**New settings** · Operators can adjust adaptive memory, Craude’s visits and corruption, psychological tension, pursuit frequency, scare chance, rare events and isolated lines. The 18 excerpts share the original timing markers. They have a separate 2–5 minute cooldown and leave the full recording timer intact. Listeners can turn off clips and adjust atmospheric effects. When upgrading Bedrock, verify both active packs show 1.4.0. Their UUIDs are unchanged.
+**New settings** · Operators can adjust adaptive memory, Craude’s visits and corruption, psychological tension, pursuit frequency, scare chance, rare events and isolated lines. The 18 excerpts share the original timing markers. They have a separate 2–5 minute cooldown and leave the full recording timer intact. Listeners can turn off clips and adjust atmospheric effects. When upgrading Bedrock, verify both active packs show 2.0.0. Their UUIDs are unchanged.
 
-**Testing and limits** · Linux Forge client with integrated server, a simulated teammate, an older world and the GameTest server. Checks included imitation, case file, relay, full recording, pause, death, dimension transfer and logout. Instrumented Bedrock dedicated servers 1.21.130.3 and 1.26.70.3 ran scripts, templates, lamps, gates and entities with simulated participants. Tests with 2, 8 and 32 simulated sessions check query limits. Simultaneous real clients, network latency, other launchers, modified installations, Bedrock client import, visuals, audio, forms and mobile performance remain unverified. Targets include Windows, Android, iOS and iPadOS. Realms requires support for the packs and stable APIs. Xbox, PlayStation and Nintendo Switch access depends on officially supported worlds, servers or Realms. Direct console installation is not guaranteed.
+**Testing and limits** · Linux Forge client with integrated server, a simulated teammate, an older world and the GameTest server. Instrumented checks included the V1.4.0 case file, duo circuit and consent, full recording, pause, death, dimension transfer and logout. Instrumented Bedrock dedicated servers 1.21.130.3 and 1.26.70.3 ran all five templates, gates, items, the new form and a circuit with a simulated player. Tests with 2, 8 and 32 simulated sessions check query limits. Simultaneous real clients, network latency, other launchers, modified installations, Bedrock client import, visuals, audio, forms and mobile performance remain unverified. Targets include Windows, Android, iOS and iPadOS. Realms requires support for the packs and stable APIs. Xbox, PlayStation and Nintendo Switch access depends on officially supported worlds, servers or Realms. Direct console installation is not guaranteed.
 
 ## Build
 
@@ -212,7 +251,15 @@ The Bedrock build reads shared Blockbench assets, animations, textures, audio, v
 
 [Bedrock 1.21.130](https://learn.microsoft.com/en-us/minecraft/creator/documents/update1.21.130?view=minecraft-bedrock-stable) · [Script API](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/minecraft-server?view=minecraft-bedrock-stable) · [Server UI](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server-ui/minecraft-server-ui?view=minecraft-bedrock-stable)
 
+## Roadmap
+
+A sequência planejada está concluída com Origins. As etapas anteriores estão no [histórico de versões](https://github.com/Jhontropinha/TheXerex/releases). Correções críticas podem seguir pelo mesmo fluxo de testes das duas edições.
+
+Origins closes the planned story. [Previous releases](https://github.com/Jhontropinha/TheXerex/releases) remain available. Critical fixes can continue through the same validation process for both editions.
+
 ## Créditos · Credits
+
+O Incidente 028, o laboratório e os acontecimentos sobrenaturais são ficção criada para o mod. Incident 028, the lab and all supernatural events are fictional.
 
 Criação de fãs de Jhontropinha, inspirada no meme de El Gato, Craude e Xerex e na progressão de terror de Verity. A nova aparência de Craude é uma homenagem não oficial ao mascote do Claude, da Anthropic. O responsável pelo projeto forneceu a referência visual e confirmou autorização para adaptar e distribuir o modelo original e sua variante corrompida nas duas edições. A modelagem, as animações, as texturas e os efeitos ambientais foram produzidos para o projeto. A gravação do meme foi fornecida pelo responsável pelo projeto, que confirmou autorização para redistribuição pública nas edições Java e Bedrock. Forge, GeckoLib, Gradle e Minecraft Script API. A capa usa DejaVu Sans.
 

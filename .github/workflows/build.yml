@@ -24,7 +24,7 @@ jobs:
             java/gradle/wrapper/gradle-wrapper.properties
       - name: Check shared room layouts and both native structure formats
         run: python3 ../tools/structures.py --check
-      - name: Run Minecraft GameTests including multiplayer, packets and persistence
+      - name: Run Minecraft GameTests including Origins, multiplayer, packets and persistence
         run: ./gradlew -PgameTests runGameTestServer -x downloadAssets
       - name: Validate assets and build without test fixtures
         run: ./gradlew clean build packageMod
@@ -41,15 +41,18 @@ jobs:
           grep -Fxq 'assets/thexerex/geo/craude.geo.json' build/entries
           grep -Fxq 'assets/thexerex/geo/craude_lost.geo.json' build/entries
           test "$(grep -c '^assets/thexerex/sounds/clip_.*[.]ogg$' build/entries)" = 18
-          test "$(grep -c '^data/thexerex/advancements/.*[.]json$' build/entries)" = 6
-          test "$(grep -c '^data/thexerex/structures/.*[.]nbt$' build/entries)" = 4
-          test "$(grep -c '^assets/thexerex/models/item/.*[.]json$' build/entries)" = 5
+          test "$(grep -c '^data/thexerex/advancements/.*[.]json$' build/entries)" = 17
+          test "$(grep -c '^data/thexerex/structures/.*[.]nbt$' build/entries)" = 5
+          test "$(grep -c '^assets/thexerex/models/item/.*[.]json$' build/entries)" = 11
           test "$(grep -c '^assets/thexerex/sounds/case_.*[.]ogg$' build/entries)" = 6
-          test "$(grep -c '^assets/thexerex/sounds/.*[.]ogg$' build/entries)" = 42
-          for type in Party Relay DoubleRenderer; do
+          test "$(grep -c '^assets/thexerex/sounds/.*[.]ogg$' build/entries)" = 52
+          test "$(grep -c '^assets/thexerex/sounds/origin_.*[.]ogg$' build/entries)" = 10
+          test "$(grep '^assets/thexerex/sounds/.*[.]ogg$' build/entries | grep -vc '/origin_')" = 42
+          grep -Fxq 'assets/thexerex/geo/origins.geo.json' build/entries
+          for type in Party Relay DoubleRenderer Origins OriginRules Trial OriginScreen; do
             grep -Fxq "br/thexerex/$type.class" build/entries
           done
-          if grep -Eq 'HauntingTests|CaseTests|PartyTests|Smoke[.]class|room[.]nbt' build/entries; then exit 1; fi
+          if grep -Eq 'HauntingTests|CaseTests|PartyTests|OriginTests|Smoke[.]class|room[.]nbt' build/entries; then exit 1; fi
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: TheXerex-Java
@@ -88,7 +91,7 @@ jobs:
           unzip -tq "$addon"
           unzip -p "$addon" TheXerex_behavior_pack.mcpack > build/bp.zip
           unzip -p "$addon" TheXerex_resource_pack.mcpack > build/rp.zip
-          for script in party relay main visitors; do
+          for script in party relay main visitors origins originRules; do
             unzip -p build/bp.zip "scripts/$script.js" | cmp - "behavior_pack/scripts/$script.js"
           done
           for asset in models/entity/double.geo.json textures/thexerex/double.png particles/echo.particle.json; do

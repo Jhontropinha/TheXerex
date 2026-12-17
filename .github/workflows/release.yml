@@ -51,12 +51,12 @@ jobs:
             unzip -p pack.zip manifest.json | jq -e --arg version "${TAG#v}" '(.header.version | join(".")) == $version'
           done
           unzip -p "$addon" TheXerex_behavior_pack.mcpack > behavior.zip
-          for site in cabin observer facility laboratory; do
+          for site in cabin observer facility laboratory origins; do
             unzip -p "$jar" "data/thexerex/structures/$site.nbt" | gzip -t
             unzip -p behavior.zip "structures/thexerex/$site.mcstructure" > room.bin
             test -s room.bin
           done
-          for item in fragment lab_key record_028 diary detector; do
+          for item in fragment lab_key record_028 diary detector memory origins_key zero core last_note seal; do
             unzip -p behavior.zip "items/$item.json" | jq -e --arg item "$item" '.["minecraft:item"].description.identifier == ("thexerex:"+$item)'
             unzip -p "$jar" "assets/thexerex/textures/item/$item.png" > item.png
             unzip -p pack.zip "textures/items/$item.png" | cmp - item.png
@@ -65,12 +65,14 @@ jobs:
             unzip -p "$jar" "assets/thexerex/sounds/$sound.ogg" > java.ogg
             unzip -p pack.zip "sounds/thexerex/$sound.ogg" | cmp - java.ogg
           done
-          for model in craude craude_lost; do
+          for model in craude craude_lost origins; do
             unzip -p "$jar" "assets/thexerex/geo/$model.geo.json" > java.geo.json
             unzip -p pack.zip "models/entity/$model.geo.json" | cmp - java.geo.json
           done
           unzip -Z1 "$jar" | grep -E '^assets/thexerex/sounds/.*[.]ogg$' > sound-list
-          test "$(wc -l < sound-list)" = 42
+          test "$(wc -l < sound-list)" = 52
+          test "$(grep -vc '/origin_' sound-list)" = 42
+          test "$(grep -c '/origin_' sound-list)" = 10
           while read -r file; do
             unzip -p "$jar" "$file" > track.ogg
             unzip -p pack.zip "sounds/thexerex/${file##*/}" | cmp - track.ogg
@@ -78,5 +80,9 @@ jobs:
           unzip -p behavior.zip scripts/party.js > party.js
           test -s party.js
           unzip -p pack.zip models/entity/double.geo.json | jq -e '.["minecraft:geometry"][0].description.identifier == "geometry.thexerex_double"'
+          unzip -p "$jar" META-INF/mods.toml | grep -Fx "version=\"${TAG#v}\""
+          unzip -p behavior.zip scripts/origins.js > origins.js
+          test -s origins.js
+          unzip -p pack.zip animations/origins.animation.json | jq -e '.animations | length == 4'
           sha256sum "$jar" "$zip" "$addon"
           gh release upload "$TAG" "$jar" "$zip" "$addon"
